@@ -1,5 +1,7 @@
 # Changelog
 
+Запись ниже сохранена как отчёт подготовки Release Candidate. После этого MVP 0.1.0 опубликован через GitHub Pages; актуальное состояние — в [README](README.md), задачи — в [GitHub Project](https://github.com/users/turtleman-yo/projects/1) и связанных [Issues](https://github.com/turtleman-yo/Iron/issues).
+
 ## 0.1.0 — 2026-12-12
 
 Статус: **Release Candidate**, не опубликован. Тег релиза не создан. Версия программы Recovery — 2; формат данных занятий — 1.
