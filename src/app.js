@@ -1,8 +1,8 @@
 import { exercises } from "./data/exercises.js";
 import { recoveryProgram } from "./data/recovery-program.js";
-import { getBlockProgress } from "./domain/progress.js";
-import { createSession, toggleSetCompletion, togglePainSkip } from "./domain/session.js";
-import { loadSessions, saveSessions } from "./storage/session-store.js";
+import { getBlockProgress, getSessionSummary } from "./domain/progress.js";
+import { findActiveSession, completeSession, toggleSetCompletion, togglePainSkip } from "./domain/session.js";
+import { loadSessions, startOrResumeSession, updateActiveSession } from "./storage/session-store.js";
 
 const app = document.querySelector("#app");
 const offlineStatus = document.querySelector("#offline-status");
@@ -28,20 +28,29 @@ const exerciseCount = (count) => plural(count, ["упражнение", "упр�
 const setCount = (count) => plural(count, ["подход", "подхода", "подходов"]);
 const totalSets = (block) => block.exercises.reduce((total, exercise) => total + exercise.sets, 0);
 
-function findActiveSession(sessions) {
-  return sessions
-    .filter((session) => session.programId === recoveryProgram.id &&
-      session.programVersion === recoveryProgram.version && session.status === "in_progress")
-    .sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0] ?? null;
+// Представление назначений из активного снимка: новая версия шаблона не меняет занятие.
+function programBlocks() {
+  return activeSession ? activeSession.blocks.map((block) => ({
+    id: block.id,
+    name: block.name,
+    exercises: block.exercises.map((exercise) => ({
+      exerciseId: exercise.exerciseId,
+      sets: exercise.sets.length,
+      reps: exercise.sets[0]?.plannedReps ?? null,
+      durationSeconds: exercise.sets[0]?.plannedDurationSeconds ?? null,
+    })),
+  })) : recoveryProgram.blocks;
 }
 
 function readProgress() {
   try {
-    activeSession = findActiveSession(loadSessions());
+    const sessions = loadSessions();
+    activeSession = findActiveSession(sessions, recoveryProgram.id);
     // Проверяем читаемость прогресса до отрисовки, не скрывая повреждение истории.
-    recoveryProgram.blocks.forEach((block) => getBlockProgress(block, activeSession));
+    programBlocks().forEach((block) => getBlockProgress(block, activeSession));
     progressAvailable = true;
     document.querySelector("#storage-error").hidden = true;
+    return sessions;
   } catch (error) {
     activeSession = null;
     progressAvailable = false;
@@ -49,6 +58,7 @@ function readProgress() {
     notice.textContent = "Не удалось прочитать сохранённый прогресс. Блоки доступны для просмотра, данные не изменены.";
     notice.hidden = false;
     console.error("Ошибка чтения прогресса:", error);
+    return null;
   }
 }
 
@@ -71,14 +81,46 @@ function progressMarkup(block) {
     <p class="progress-note">${note}</p>`;
 }
 
-function renderHome() {
+function formatSessionDate(value) {
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
+  }).format(new Date(value));
+}
+
+function sessionControls() {
+  return `<div class="session-controls" data-session-id="${escapeHtml(activeSession.id)}">
+    <button class="secondary-button" type="button" data-action="request-finish">Завершить занятие</button>
+    <p class="session-error" role="alert" hidden></p>
+  </div>`;
+}
+
+function startControls(hasCompleted = false) {
+  return `<div class="session-controls">
+    <button class="primary-link" type="button" data-action="start-session" ${progressAvailable ? "" : "disabled"}>${hasCompleted ? "Начать новое занятие" : "Начать занятие"}</button>
+    <p class="session-error" role="alert" hidden></p>
+  </div>`;
+}
+
+function renderHome(sessions) {
   document.title = "IRON — восстановление";
-  const count = recoveryProgram.blocks.reduce((total, block) => total + block.exercises.length, 0);
+  const blocks = programBlocks();
+  const count = blocks.reduce((total, block) => total + block.exercises.length, 0);
+  const nextBlock = blocks.find((block) => {
+    const progress = getBlockProgress(block, activeSession);
+    return progress.total > progress.completed + progress.skipped;
+  }) ?? blocks.find((block) => block.exercises.length > 0);
   app.innerHTML = `<p class="eyebrow">Мобильность и восстановление</p>
     <h1 class="page-title" tabindex="-1">Recovery</h1>
     <p class="page-description">Восстановление в твоём темпе.</p>
+    <section class="session-panel" aria-label="Текущее занятие">
+      ${activeSession ? `<p class="session-heading">Занятие продолжается</p>
+        <p class="session-description">Начато ${escapeHtml(formatSessionDate(activeSession.startedAt))}</p>
+        <a class="primary-link" href="${nextBlock ? `#/recovery/${encodeURIComponent(nextBlock.id)}` : "#/"}">Продолжить занятие</a>
+        ${sessionControls()}` : `<p class="session-heading">${progressAvailable ? "Готовы к восстановлению?" : "Занятие недоступно"}</p>
+        ${startControls(sessions?.some((session) => session.programId === recoveryProgram.id && session.status === "completed"))}`}
+    </section>
     <div class="section-summary"><span>Блоки восстановления</span><span>${exerciseCount(count)}</span></div>
-    <ul class="block-list">${recoveryProgram.blocks.map((block, index) => `<li>
+    <ul class="block-list">${blocks.map((block, index) => `<li>
       <a class="block-card" href="#/recovery/${encodeURIComponent(block.id)}" aria-labelledby="title-${escapeHtml(block.id)}">
         <div class="card-top"><span class="block-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>${arrow}</div>
         <h2 class="block-name" id="title-${escapeHtml(block.id)}">${escapeHtml(block.name)}</h2>
@@ -105,7 +147,7 @@ function exerciseMarkup(block, prescription, index) {
   const name = saved?.name ?? exercisesById.get(prescription.exerciseId).name;
   const status = saved?.status ?? "pending";
   const skipped = status === "skipped_pain";
-  const disabled = !progressAvailable;
+  const disabled = !progressAvailable || !activeSession;
   const count = saved?.sets.length ?? prescription.sets;
   const assignment = saved ? {
     sets: count,
@@ -156,36 +198,57 @@ function renderBlock(block) {
       <h2 id="empty-title">Здесь пока нет упражнений</h2>
       <p>Этот блок ещё не заполнен.</p>
       <a class="primary-link" href="#/">К блокам Recovery</a>
-    </section>` : `<div class="block-summary" role="status" aria-live="polite" aria-atomic="true">${progressMarkup(block)}</div>
+    </section>` : `${activeSession ? `<p class="session-description">Начато ${escapeHtml(formatSessionDate(activeSession.startedAt))}</p>`
+      : `<p class="session-description">Начните занятие, чтобы отмечать подходы.</p>${startControls()}`}
+      <div class="block-summary" role="status" aria-live="polite" aria-atomic="true">${progressMarkup(block)}</div>
       <h2 class="list-heading">Упражнения</h2>
       <ol class="exercise-list">${block.exercises.map((prescription, index) => exerciseMarkup(block, prescription, index)).join("")}</ol>
-      <p class="block-footnote">Назначения предварительные.</p>`}`;
+      <p class="block-footnote">Назначения предварительные.</p>
+      ${activeSession ? sessionControls() : ""}`}`;
+}
+
+function renderResult(session) {
+  const summary = getSessionSummary(session);
+  const seconds = summary.durationSeconds;
+  const hours = Math.floor(seconds / 3600);
+  const duration = `${hours ? `${hours} ч ` : ""}${Math.floor(seconds % 3600 / 60)} мин ${seconds % 60} сек`;
+  document.title = "Итоги занятия — IRON";
+  app.innerHTML = `<p class="eyebrow">Recovery · Итоги</p>
+    <h1 class="page-title" tabindex="-1">Занятие завершено</h1>
+    <div class="session-panel">
+      <p class="session-heading">${escapeHtml(session.programName)}</p>
+      <p class="session-description">Начало: <time datetime="${escapeHtml(session.startedAt)}">${escapeHtml(formatSessionDate(session.startedAt))}</time></p>
+      <p class="session-description">Завершение: <time datetime="${escapeHtml(session.completedAt)}">${escapeHtml(formatSessionDate(session.completedAt))}</time></p>
+      <p class="result-duration" data-result="duration">${duration}</p>
+      <p class="session-description">Время от начала до завершения, включая перерывы.</p>
+    </div>
+    <dl class="result-stats">
+      <div><dt>Выполнено подходов</dt><dd data-result="completed">${summary.completed}</dd></div>
+      <div><dt>Пропущено при боли</dt><dd data-result="skipped">${summary.skipped}</dd></div>
+      <div><dt>Не выполнено</dt><dd data-result="pending">${summary.pending}</dd></div>
+    </dl>
+    <a class="primary-link" href="#/">На главный экран</a>`;
 }
 
 function handleExerciseAction(event) {
   const button = event.target.closest("button[data-action]");
   if (!button || button.disabled) return;
   const card = button.closest(".exercise");
-  const block = recoveryProgram.blocks.find((item) => window.location.hash === `#/recovery/${encodeURIComponent(item.id)}`);
+  if (!card || !activeSession) return;
+  const block = programBlocks().find((item) => window.location.hash === `#/recovery/${encodeURIComponent(item.id)}`);
   const index = block?.exercises.findIndex((item) => item.exerciseId === card.dataset.exerciseId);
   if (!block || index === -1) return;
 
   try {
-    const sessions = loadSessions();
-    const existing = findActiveSession(sessions);
-    // Записываем изменённую копию; ошибка сохранения не меняет текущий экран и сессию.
-    const candidate = existing ? structuredClone(existing) : createSession(recoveryProgram, exercises);
-    if (button.dataset.action === "toggle-set") {
-      toggleSetCompletion(candidate, block.id, card.dataset.exerciseId, Number(button.dataset.setNumber));
-    } else if (button.dataset.action === "toggle-pain") {
-      togglePainSkip(candidate, block.id, card.dataset.exerciseId);
-    } else {
-      return;
-    }
-    saveSessions(existing
-      ? sessions.map((session) => session.id === candidate.id ? candidate : session)
-      : [...sessions, candidate]);
-    activeSession = candidate;
+    activeSession = updateActiveSession(activeSession.id, (candidate) => {
+      if (button.dataset.action === "toggle-set") {
+        toggleSetCompletion(candidate, block.id, card.dataset.exerciseId, Number(button.dataset.setNumber));
+      } else if (button.dataset.action === "toggle-pain") {
+        togglePainSkip(candidate, block.id, card.dataset.exerciseId);
+      } else {
+        throw new Error("Неизвестное действие.");
+      }
+    });
     progressAvailable = true;
     document.querySelector("#storage-error").hidden = true;
     const focusSelector = button.dataset.action === "toggle-set"
@@ -202,14 +265,52 @@ function handleExerciseAction(event) {
   }
 }
 
+function handleSessionAction(event) {
+  const button = event.target.closest("button[data-action]");
+  if (!button || button.disabled || button.closest(".exercise")) return;
+  const controls = button.closest(".session-controls");
+  if (!controls) return;
+  try {
+    if (button.dataset.action === "start-session") {
+      startOrResumeSession(recoveryProgram, exercises);
+      renderRoute({ moveFocus: true });
+    } else if (button.dataset.action === "request-finish") {
+      const session = loadSessions().find((item) => item.id === controls.dataset.sessionId && item.status === "in_progress");
+      if (!session) throw new Error("Занятие уже завершено или недоступно.");
+      const summary = getSessionSummary(session);
+      controls.innerHTML = `<div class="finish-confirmation">
+        <h2 class="session-heading" tabindex="-1">Завершить занятие?</h2>
+        <p class="session-description">Выполнено: ${summary.completed}. Пропущено: ${summary.skipped}. Не выполнено: ${summary.pending}. Все результаты будут сохранены.</p>
+        <button class="primary-link" type="button" data-action="confirm-finish">Сохранить и завершить</button>
+        <button class="secondary-button" type="button" data-action="cancel-finish">Продолжить выполнение</button>
+      </div><p class="session-error" role="alert" hidden></p>`;
+      controls.querySelector("h2").focus({ preventScroll: true });
+    } else if (button.dataset.action === "cancel-finish") {
+      controls.outerHTML = sessionControls();
+      app.querySelector('[data-action="request-finish"]').focus({ preventScroll: true });
+    } else if (button.dataset.action === "confirm-finish") {
+      const completed = updateActiveSession(controls.dataset.sessionId, completeSession);
+      window.location.hash = `#/session/${encodeURIComponent(completed.id)}/summary`;
+    }
+  } catch (error) {
+    const notice = controls.querySelector(".session-error");
+    notice.textContent = "Действие не сохранено. Результаты не изменены — попробуйте ещё раз.";
+    notice.hidden = false;
+    console.error("Ошибка изменения занятия:", error);
+  }
+}
+
 function renderRoute({ moveFocus = false } = {}) {
-  readProgress();
+  const sessions = readProgress();
   const route = window.location.hash;
-  const block = recoveryProgram.blocks.find((item) => route === `#/recovery/${encodeURIComponent(item.id)}`);
+  const block = programBlocks().find((item) => route === `#/recovery/${encodeURIComponent(item.id)}`);
+  const result = sessions?.find((session) => session.status === "completed" && route === `#/session/${encodeURIComponent(session.id)}/summary`);
   if (route === "" || route === "#/") {
-    renderHome();
+    renderHome(sessions);
   } else if (block) {
     renderBlock(block);
+  } else if (result) {
+    renderResult(result);
   } else {
     document.title = "Экран не найден — IRON";
     app.innerHTML = `${backLink()}<h1 class="page-title" tabindex="-1">Экран не найден</h1><p class="page-description">Вернитесь к блокам восстановления.</p>`;
@@ -244,6 +345,7 @@ async function prepareOfflineShell() {
 }
 
 app.addEventListener("click", handleExerciseAction);
+app.addEventListener("click", handleSessionAction);
 window.addEventListener("hashchange", () => renderRoute({ moveFocus: true }));
 window.addEventListener("storage", () => renderRoute());
 document.addEventListener("visibilitychange", () => {

@@ -42,6 +42,23 @@ export function createSession(program, catalog) {
   };
 }
 
+export function findActiveSession(sessions, programId) {
+  return sessions.find((session) => session.programId === programId && session.status === "in_progress") ?? null;
+}
+
+export function completeSession(session, completedAt = new Date().toISOString()) {
+  if (session.status !== "in_progress" || session.completedAt !== null) {
+    throw new Error("Занятие уже завершено.");
+  }
+  const end = Date.parse(completedAt);
+  const start = Date.parse(session.startedAt);
+  if (!Number.isFinite(end) || !Number.isFinite(start) || end < start) {
+    throw new Error("Проверьте дату и время устройства: завершение раньше начала занятия.");
+  }
+  session.status = "completed";
+  session.completedAt = new Date(end).toISOString();
+}
+
 function findExercise(session, blockId, exerciseId) {
   if (session.status !== "in_progress") {
     throw new Error("Изменять можно только незавершённое занятие.");
