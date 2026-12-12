@@ -15,6 +15,9 @@
 body { margin: 0; min-height: 100vh; min-height: 100svh; }
 a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 a:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
+button { font: inherit; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+button:disabled { cursor: default; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { text-wrap: balance; }
 p { line-height: 1.5; }
@@ -66,12 +69,28 @@ main { margin-top: 34px; }
 .block-summary .progress-info { padding-top: 18px; margin-top: 0; }
 .list-heading { margin-top: 30px; font-size: 16px; font-weight: 600; }
 .exercise-list { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
-.exercise { display: flex; align-items: flex-start; gap: 14px; padding: 20px; border-radius: 16px; background: var(--surface); }
+.exercise { padding: 20px; border: 1px solid transparent; border-radius: 16px; background: var(--surface); }
+.exercise-header { display: flex; align-items: flex-start; gap: 14px; }
+.exercise[data-status="completed"] { border-color: #697e43; }
+.exercise[data-status="skipped_pain"] { border-color: #6a5a43; }
 .exercise-number { flex-shrink: 0; margin-top: 3px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .exercise-content { min-width: 0; }
 .exercise-name { font-size: 17px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
 .prescription { margin-top: 8px; color: var(--accent); font-size: 14px; }
 .prescription-note { margin-top: 5px; color: var(--muted); font-size: 12px; }
+.exercise-state { margin-top: 16px; color: var(--accent); font-size: 13px; }
+.exercise-state.is-skipped { color: #e2c89f; }
+.exercise-error { margin-top: 12px; color: #f5d6a5; font-size: 13px; }
+.set-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.set-button { min-width: 0; min-height: 76px; padding: 14px; border: 1px solid #55575d; border-radius: 16px; background: #292b2e; color: #f5f5f2; text-align: left; cursor: pointer; }
+.set-button-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; font-weight: 600; }
+.set-button-status { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
+.set-button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #101113; }
+.set-button[aria-pressed="true"] .set-button-status { color: #293818; }
+.set-button:disabled:not([aria-pressed="true"]) { border-style: dashed; color: var(--muted); background: transparent; }
+.skip-button { display: block; width: 100%; min-height: 48px; margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: transparent; color: #c4c6cc; font-size: 13px; cursor: pointer; }
+.skip-button:disabled { color: var(--muted); }
+.exercise[data-status="skipped_pain"] .skip-button { color: #f0d7b3; border-color: #6a5a43; }
 .block-footnote { margin-top: 20px; color: var(--muted); font-size: 12px; }
 .empty-state { margin-top: 24px; padding: 36px 24px; border-radius: 20px; background: var(--surface); text-align: center; }
 .empty-symbol { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 22px; border: 1px solid #48533a; border-radius: 50%; color: var(--accent); }

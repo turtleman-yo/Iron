@@ -1,4 +1,4 @@
-// Только модель данных: переходы статусов появятся вместе с интерфейсом занятия.
+// Снимок назначений независим от шаблона программы.
 export function createSession(program, catalog) {
   const exercisesById = new Map(catalog.map((exercise) => [exercise.id, exercise]));
 
@@ -40,5 +40,62 @@ export function createSession(program, catalog) {
       }),
     })),
   };
+}
+
+function findExercise(session, blockId, exerciseId) {
+  if (session.status !== "in_progress") {
+    throw new Error("Изменять можно только незавершённое занятие.");
+  }
+  const exercise = session.blocks.find((block) => block.id === blockId)
+    ?.exercises.find((item) => item.exerciseId === exerciseId);
+  if (!exercise) throw new Error("Упражнение не найдено в занятии.");
+  return exercise;
+}
+
+function updateExerciseStatus(exercise) {
+  exercise.status = exercise.sets.length > 0 && exercise.sets.every((set) => set.status === "completed")
+    ? "completed"
+    : exercise.sets.some((set) => set.status === "completed") ? "in_progress" : "pending";
+}
+
+// Изменяется только переданный снимок. Фактические повторы и время не выдумываются.
+export function toggleSetCompletion(session, blockId, exerciseId, setNumber) {
+  const exercise = findExercise(session, blockId, exerciseId);
+  if (exercise.status === "skipped_pain") {
+    throw new Error("Сначала отмените пропуск упражнения.");
+  }
+  const set = exercise.sets.find((item) => item.number === setNumber);
+  if (!set || !["pending", "completed"].includes(set.status)) {
+    throw new Error("Подход недоступен для отметки.");
+  }
+  const completed = set.status !== "completed";
+  set.status = completed ? "completed" : "pending";
+  set.completedAt = completed ? new Date().toISOString() : null;
+  updateExerciseStatus(exercise);
+}
+
+export function togglePainSkip(session, blockId, exerciseId) {
+  const exercise = findExercise(session, blockId, exerciseId);
+  if (exercise.status === "skipped_pain") {
+    for (const set of exercise.sets) {
+      if (set.status === "skipped_pain") set.status = "pending";
+    }
+    exercise.skipReason = null;
+    exercise.skippedAt = null;
+    updateExerciseStatus(exercise);
+    return;
+  }
+  if (exercise.sets.length === 0 || exercise.sets.every((set) => set.status === "completed")) {
+    throw new Error("В упражнении нет невыполненных подходов для пропуска.");
+  }
+  for (const set of exercise.sets) {
+    if (set.status !== "completed") {
+      set.status = "skipped_pain";
+      set.completedAt = null;
+    }
+  }
+  exercise.status = "skipped_pain";
+  exercise.skipReason = "pain";
+  exercise.skippedAt = new Date().toISOString();
 }
 
