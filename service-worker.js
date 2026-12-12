@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "iron-pwa-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const APP_SHELL = [
   "./src/data/exercises.js",
   "./src/data/recovery-program.js",
   "./src/domain/session.js",
+  "./src/domain/progress.js",
   "./src/storage/session-store.js",
   "./assets/icons/icon.svg",
   "./assets/icons/apple-touch-icon.png",
@@ -36,6 +37,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   // Параметры не меняют статическую оболочку, но не расширяют список кешируемых файлов.
   url.search = "";
+  url.hash = "";
   if (event.request.method !== "GET" || !shellUrls.has(url.href)) return;
 
   event.respondWith((async () => {
