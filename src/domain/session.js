@@ -23,6 +23,9 @@ export function createSession(program, catalog) {
         return {
           exerciseId: exercise.id,
           name: exercise.name,
+          perSide: prescription.perSide ?? false,
+          technique: exercise.technique ? structuredClone(exercise.technique) : null,
+          warning: exercise.warning ?? null,
           status: "pending",
           skippedAt: null,
           skipReason: null,

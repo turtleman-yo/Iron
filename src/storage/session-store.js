@@ -29,6 +29,12 @@ function assertSession(session) {
         throw new Error("Повреждённое упражнение занятия.");
       }
       exerciseIds.push(exercise.exerciseId);
+      // Дополнительные поля есть у новых снимков; старые читаются без миграции.
+      if ((Object.hasOwn(exercise, "perSide") && typeof exercise.perSide !== "boolean") ||
+        (exercise.technique != null && !["start", "movement", "mistakes", "precautions"].every((field) => text(exercise.technique[field]))) ||
+        (exercise.warning != null && !text(exercise.warning))) {
+        throw new Error("Повреждённые инструкции или признак сторон упражнения.");
+      }
       for (const [index, set] of exercise.sets.entries()) {
         if (!set || !text(set.id) || set.number !== index + 1 || !metric(set.plannedReps) ||
           !metric(set.plannedDurationSeconds) || !actual(set.actualReps) || !actual(set.actualDurationSeconds) ||
@@ -56,7 +62,9 @@ function assertSession(session) {
 function planSnapshot(session) {
   return JSON.stringify([session.id, session.programId, session.programVersion, session.programName, session.startedAt,
     session.blocks.map((block) => [block.id, block.name, block.exercises.map((exercise) => [exercise.exerciseId,
-      exercise.name, exercise.sets.map((set) => [set.id, set.number, set.plannedReps, set.plannedDurationSeconds])])])]);
+      exercise.name, Object.hasOwn(exercise, "perSide"), exercise.perSide,
+      Object.hasOwn(exercise, "technique"), exercise.technique, Object.hasOwn(exercise, "warning"), exercise.warning,
+      exercise.sets.map((set) => [set.id, set.number, set.plannedReps, set.plannedDurationSeconds])])])]);
 }
 
 function assertEnvelope(data) {

@@ -32,7 +32,7 @@ test("явное начало сохраняет уникальную сесси
   const session = startOrResumeSession(program, exercises, storage);
   assert.ok(session.id);
   assert.ok(Number.isFinite(Date.parse(session.startedAt)));
-  assert.deepEqual(getSessionSummary(session), { total: 14, completed: 0, skipped: 0, pending: 14, durationSeconds: null });
+  assert.deepEqual(getSessionSummary(session), { total: 24, completed: 0, skipped: 0, pending: 24, durationSeconds: null });
   program.blocks[0].exercises[0].reps = 999;
   assert.equal(session.blocks[0].exercises[0].sets[0].plannedReps, 10);
   assert.deepEqual(loadSessions(storage), [session]);
@@ -44,9 +44,9 @@ test("повторное начало, в том числе с новой вер
   updateActiveSession(first.id, mark, storage);
   const raw = storage.getItem(SESSION_STORAGE_KEY);
   const writes = storage.writes;
-  const next = startOrResumeSession({ ...recoveryProgram, version: 2 }, exercises, storage);
+  const next = startOrResumeSession({ ...recoveryProgram, version: recoveryProgram.version + 1 }, exercises, storage);
   assert.equal(next.id, first.id);
-  assert.equal(next.programVersion, 1);
+  assert.equal(next.programVersion, recoveryProgram.version);
   assert.equal(getSessionSummary(next).completed, 1);
   assert.equal(storage.writes, writes);
   assert.equal(storage.getItem(SESSION_STORAGE_KEY), raw);
@@ -77,10 +77,10 @@ test("частичное завершение сохраняет все сост
   assert.equal(completed.status, "completed");
   assert.equal(completed.completedAt, "2026-12-13T11:02:03.000Z");
   assert.equal(JSON.stringify(completed.blocks), setsBefore);
-  assert.deepEqual(getSessionSummary(completed), { total: 14, completed: 1, skipped: 1, pending: 12, durationSeconds: 90123 });
+  assert.deepEqual(getSessionSummary(completed), { total: 24, completed: 1, skipped: 1, pending: 22, durationSeconds: 90123 });
 });
 
-test("полностью выполненное занятие завершается с 14 выполненными подходами", () => {
+test("полностью выполненное занятие завершается с 24 выполненными подходами", () => {
   const storage = memoryStorage();
   const session = startOrResumeSession(recoveryProgram, exercises, storage);
   const completed = updateActiveSession(session.id, (candidate) => {
@@ -89,7 +89,7 @@ test("полностью выполненное занятие завершае�
     }
     completeSession(candidate);
   }, storage);
-  assert.equal(getSessionSummary(completed).completed, 14);
+  assert.equal(getSessionSummary(completed).completed, 24);
   assert.equal(getSessionSummary(completed).pending, 0);
 });
 
@@ -97,7 +97,7 @@ test("можно завершить занятие без выполненных
   const storage = memoryStorage();
   const session = startOrResumeSession(recoveryProgram, exercises, storage);
   const result = updateActiveSession(session.id, completeSession, storage);
-  assert.equal(getSessionSummary(result).pending, 14);
+  assert.equal(getSessionSummary(result).pending, 24);
   assert.equal(result.status, "completed");
 });
 

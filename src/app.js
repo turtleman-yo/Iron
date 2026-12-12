@@ -38,6 +38,7 @@ function programBlocks() {
       sets: exercise.sets.length,
       reps: exercise.sets[0]?.plannedReps ?? null,
       durationSeconds: exercise.sets[0]?.plannedDurationSeconds ?? null,
+      perSide: exercise.perSide ?? false,
     })),
   })) : recoveryProgram.blocks;
 }
@@ -134,17 +135,30 @@ function prescriptionMarkup(prescription) {
   const metrics = [];
   if (prescription.reps !== null) metrics.push(plural(prescription.reps, ["повторение", "повторения", "повторений"]));
   if (prescription.durationSeconds !== null) metrics.push(`${prescription.durationSeconds} сек`);
-  const missing = prescription.reps === null && prescription.durationSeconds === null
-    ? "Повторы и длительность"
-    : prescription.reps === null ? "Повторы" : prescription.durationSeconds === null ? "Длительность" : null;
-  return `<p class="prescription">${setCount(prescription.sets)}${metrics.length ? ` × ${escapeHtml(metrics.join(" · "))}` : ""}</p>
-    ${missing ? `<p class="prescription-note">${missing}: <span>Не задано</span></p>` : ""}`;
+  return `<p class="prescription">${setCount(prescription.sets)}${metrics.length ? ` × ${escapeHtml(metrics.join(" · "))}` : ""}${prescription.perSide ? " на каждую сторону" : ""}</p>
+    ${metrics.length === 0 ? '<p class="prescription-note">Повторы и длительность: <span>Не задано</span></p>' : ""}`;
+}
+
+function techniqueMarkup(technique) {
+  const sections = [
+    ["start", "Исходное положение"], ["movement", "Движение"],
+    ["mistakes", "Основные ошибки"], ["precautions", "Меры предосторожности"],
+  ];
+  return `<details class="technique">
+    <summary>Техника выполнения</summary>
+    ${technique ? `<dl>${sections.map(([key, title]) => `<div><dt>${title}</dt><dd>${escapeHtml(technique[key])}</dd></div>`).join("")}</dl>`
+      : '<p class="technique-unavailable">В этом занятии техника не задана.</p>'}
+  </details>`;
 }
 
 function exerciseMarkup(block, prescription, index) {
   const saved = activeSession?.blocks.find((item) => item.id === block.id)
     ?.exercises.find((item) => item.exerciseId === prescription.exerciseId);
-  const name = saved?.name ?? exercisesById.get(prescription.exerciseId).name;
+  const definition = exercisesById.get(prescription.exerciseId);
+  const name = saved?.name ?? definition.name;
+  const technique = saved ? saved.technique : definition.technique;
+  // Предупреждение — общая мера безопасности, в том числе для старого занятия.
+  const warning = saved?.warning ?? definition?.warning;
   const status = saved?.status ?? "pending";
   const skipped = status === "skipped_pain";
   const disabled = !progressAvailable || !activeSession;
@@ -153,6 +167,7 @@ function exerciseMarkup(block, prescription, index) {
     sets: count,
     reps: saved.sets[0]?.plannedReps ?? null,
     durationSeconds: saved.sets[0]?.plannedDurationSeconds ?? null,
+    perSide: saved.perSide ?? false,
   } : prescription;
 
   return `<li class="exercise" data-exercise-id="${escapeHtml(prescription.exerciseId)}" data-status="${escapeHtml(status)}">
@@ -163,6 +178,8 @@ function exerciseMarkup(block, prescription, index) {
         ${prescriptionMarkup(assignment)}
       </div>
     </div>
+    ${assignment.perSide ? '<p class="side-note">Один подход — обе стороны. Отмечайте после выполнения обеих сторон.</p>' : ""}
+    ${warning ? `<p class="exercise-warning">${escapeHtml(warning)}</p>` : ""}
     ${status === "completed" ? '<p class="exercise-state">✓ Упражнение выполнено</p>' : skipped ? '<p class="exercise-state is-skipped">Пропущено из-за боли</p>' : ""}
     <div class="set-list" role="group" aria-label="${escapeHtml(name)} — подходы">
       ${Array.from({ length: count }, (_, setIndex) => {
@@ -170,9 +187,9 @@ function exerciseMarkup(block, prescription, index) {
         const completed = set?.status === "completed";
         const number = escapeHtml(set?.number ?? setIndex + 1);
         return `<button type="button" class="set-button" data-action="toggle-set" data-set-number="${number}"
-          aria-label="${escapeHtml(name)}: подход ${number}" aria-pressed="${completed}" ${disabled || skipped ? "disabled" : ""}>
+          aria-label="${escapeHtml(name)}: подход ${number}${assignment.perSide ? ", обе стороны" : ""}" aria-pressed="${completed}" ${disabled || skipped ? "disabled" : ""}>
           <span class="set-button-title"><span>Подход ${number}</span><span aria-hidden="true">${completed ? "✓" : skipped ? "−" : "○"}</span></span>
-          <span class="set-button-status">${completed ? "Выполнен" : skipped ? "Пропущен" : "Отметить"}</span>
+          <span class="set-button-status">${completed ? "Выполнен" : skipped ? "Пропущен" : assignment.perSide ? "Обе стороны" : "Отметить"}</span>
         </button>`;
       }).join("")}
     </div>
@@ -180,6 +197,7 @@ function exerciseMarkup(block, prescription, index) {
       ${skipped ? "Отменить пропуск" : "Пропустить из-за боли"}
     </button>` : ""}
     <p class="exercise-error" role="alert" hidden></p>
+    ${techniqueMarkup(technique)}
   </li>`;
 }
 
@@ -193,6 +211,7 @@ function renderBlock(block) {
     <p class="eyebrow">Recovery</p>
     <h1 class="page-title" tabindex="-1">${escapeHtml(block.name)}</h1>
     <p class="page-description">${exerciseCount(block.exercises.length)} · ${setCount(totalSets(block))}</p>
+    <p class="recovery-safety">Не медицинское назначение. При боли прекратите упражнение и используйте пропуск.</p>
     ${block.exercises.length === 0 ? `<section class="empty-state" aria-labelledby="empty-title">
       <span class="empty-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg></span>
       <h2 id="empty-title">Здесь пока нет упражнений</h2>
@@ -203,7 +222,6 @@ function renderBlock(block) {
       <div class="block-summary" role="status" aria-live="polite" aria-atomic="true">${progressMarkup(block)}</div>
       <h2 class="list-heading">Упражнения</h2>
       <ol class="exercise-list">${block.exercises.map((prescription, index) => exerciseMarkup(block, prescription, index)).join("")}</ol>
-      <p class="block-footnote">Назначения предварительные.</p>
       ${activeSession ? sessionControls() : ""}`}`;
 }
 
@@ -254,9 +272,12 @@ function handleExerciseAction(event) {
     const focusSelector = button.dataset.action === "toggle-set"
       ? `[data-action="toggle-set"][data-set-number="${button.dataset.setNumber}"]`
       : '[data-action="toggle-pain"]';
+    const techniqueOpen = card.querySelector("details").open;
     card.outerHTML = exerciseMarkup(block, block.exercises[index], index);
     app.querySelector(".block-summary").innerHTML = progressMarkup(block);
-    app.querySelectorAll(".exercise")[index].querySelector(focusSelector)?.focus({ preventScroll: true });
+    const updatedCard = app.querySelectorAll(".exercise")[index];
+    updatedCard.querySelector("details").open = techniqueOpen;
+    updatedCard.querySelector(focusSelector)?.focus({ preventScroll: true });
   } catch (error) {
     const notice = card.querySelector(".exercise-error");
     notice.textContent = "Изменение не сохранено. Отметка не применена — попробуйте ещё раз.";

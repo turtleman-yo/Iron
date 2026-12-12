@@ -70,7 +70,7 @@ test("полный пропуск даёт 0%, пустой блок не дел
   assert.deepEqual(getBlockProgress(block, result), { total: 8, completed: 0, skipped: 2, percent: 0 });
   togglePainSkip(result, block.id, exerciseId);
   assert.equal(result.blocks[0].exercises[0].status, "pending");
-  assert.deepEqual(getBlockProgress(recoveryProgram.blocks[2], result), { total: 0, completed: 0, skipped: 0, percent: 0 });
+  assert.deepEqual(getBlockProgress({ id: "empty", exercises: [] }, result), { total: 0, completed: 0, skipped: 0, percent: 0 });
 });
 
 test("неверные действия и изменение завершённой сессии отклоняются без изменения данных", () => {
@@ -86,7 +86,10 @@ test("неверные действия и изменение завершённ
 test("переходы между блоками не меняют шаблоны, каталог и неизвестные назначения", () => {
   const programBefore = JSON.stringify(recoveryProgram);
   const catalogBefore = JSON.stringify(exercises);
-  const result = session();
+  const program = structuredClone(recoveryProgram);
+  program.blocks[1].exercises[0].reps = null;
+  program.blocks[1].exercises[0].durationSeconds = null;
+  const result = createSession(program, exercises);
   toggleSetCompletion(result, block.id, exerciseId, 1);
   const otherBlock = recoveryProgram.blocks[1];
   toggleSetCompletion(result, otherBlock.id, otherBlock.exercises[0].exerciseId, 1);

@@ -78,6 +78,18 @@ main { margin-top: 34px; }
 .exercise-name { font-size: 17px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
 .prescription { margin-top: 8px; color: var(--accent); font-size: 14px; }
 .prescription-note { margin-top: 5px; color: var(--muted); font-size: 12px; }
+.recovery-safety { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.side-note { margin-top: 14px; color: #d7ddc9; font-size: 12px; line-height: 1.6; }
+.exercise-warning { margin-top: 14px; padding-left: 12px; border-left: 2px solid #d5b987; color: #e2c89f; font-size: 12px; line-height: 1.6; }
+.technique { margin-top: 16px; border-top: 1px solid var(--line); }
+.technique summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 12px 0; color: #dedfdb; font-size: 13px; font-weight: 600; list-style: none; cursor: pointer; }
+.technique summary::-webkit-details-marker { display: none; }
+.technique summary::after { content: "+"; color: var(--accent); font-size: 20px; font-weight: 400; }
+.technique[open] summary::after { content: "−"; }
+.technique summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.technique dl { display: grid; gap: 14px; margin: 4px 0; }
+.technique dt { color: #dedfdb; font-size: 12px; font-weight: 650; }
+.technique dd, .technique-unavailable { margin: 5px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
 .exercise-state { margin-top: 16px; color: var(--accent); font-size: 13px; }
 .exercise-state.is-skipped { color: #e2c89f; }
 .exercise-error { margin-top: 12px; color: #f5d6a5; font-size: 13px; }
