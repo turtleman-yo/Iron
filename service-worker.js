@@ -1,0 +1,45 @@
+const CACHE_PREFIX = "iron-pwa-shell-";
+const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const APP_SHELL = [
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./styles/main.css",
+  "./src/app.js",
+  "./src/data/exercises.js",
+  "./src/data/recovery-program.js",
+  "./src/domain/session.js",
+  "./src/storage/session-store.js",
+  "./assets/icons/icon.svg",
+  "./assets/icons/apple-touch-icon.png",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names
+      .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+      .map((name) => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+
+const shellUrls = new Set(APP_SHELL.map((path) => new URL(path, self.location.href).href));
+
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  // Параметры не меняют статическую оболочку, но не расширяют список кешируемых файлов.
+  url.search = "";
+  if (event.request.method !== "GET" || !shellUrls.has(url.href)) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    return (await cache.match(url.href)) || fetch(event.request);
+  })());
+});
