@@ -1,5 +1,6 @@
 import { getHistoryEntry } from "../domain/history.js";
 import { escapeHtml, formatSessionDate, formatDuration } from "./format.js";
+import { resultHref } from "./routes.js";
 
 const executionLabels = {
   full: "Все подходы выполнены",
@@ -8,12 +9,12 @@ const executionLabels = {
   no_assignments: "Нет назначений",
 };
 
-// Разметка карточки переиспользуется будущим списком результатов Analytics.
-export function historyCardMarkup(session) {
+// Одна карточка для истории и результатов выбранного периода Analytics.
+export function historyCardMarkup(session, context = {}) {
   const entry = getHistoryEntry(session);
   return `<li>
     <a class="block-card history-card" data-history-id="${escapeHtml(entry.id)}" data-execution="${entry.execution}"
-      href="#/session/${encodeURIComponent(entry.id)}/summary?from=history">
+      href="${escapeHtml(resultHref(entry.id, context))}">
       <h2 class="history-title">${escapeHtml(entry.name)}</h2>
       <p class="history-date">Начато <time datetime="${escapeHtml(entry.startedAt)}">${escapeHtml(formatSessionDate(entry.startedAt))}</time></p>
       <p class="history-state">${executionLabels[entry.execution]}</p>
