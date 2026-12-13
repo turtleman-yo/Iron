@@ -1,0 +1,108 @@
+/* IRON Design System 0.1.0 — canonical design tokens. */
+:root {
+  --font-interface: "IRON Manrope";
+  --font-numeric: "IRON Plex";
+  --font-size-caption: 12px;
+  --font-size-body: 14px;
+  --font-size-button: var(--font-size-body);
+  --line-height-button: var(--line-height-body);
+  --font-size-title: 28px;
+  --font-size-metric: 40px;
+  --line-height-caption: 16px;
+  --line-height-body: 20px;
+  --line-height-title: 36px;
+  --line-height-metric: 48px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --space-unit: 4px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --space-4xl: 48px;
+  --space-screen: 20px;
+  --space-card: 16px;
+  --radius-card: 14px;
+  --radius-button: 14px;
+  --radius-small: 8px;
+  --size-primary-button: 52px;
+  --size-touch-target: 44px;
+  --size-input: 52px;
+  --size-icon: 20px;
+  --border-width: 1px;
+  --duration-fast: 140ms;
+  --header-height: 84px;
+  --color-background-canvas: #101113;
+  --color-background-surface: #191b1e;
+  --color-background-elevated: #24272c;
+  --color-background-accent: #29311e;
+  --color-background-success: #1d2e28;
+  --color-text-success: #98ddbc;
+  --color-border-success: #619c80;
+  --color-border-warning: #b28c50;
+  --color-border-danger: #ca8175;
+  --color-background-warning: #30291f;
+  --color-background-danger: #332326;
+  --color-text-primary: #f3f4f0;
+  --color-text-secondary: #bcc1c8;
+  --color-text-tertiary: #a0a8b3;
+  --color-text-accent: #d0ec8b;
+  --color-text-warning: #f4cf90;
+  --color-text-danger: #ffb3a5;
+  --color-border-default: #3e444d;
+  --color-border-strong: #707b88;
+  --color-action-primary: #d0ef70;
+  --color-action-primary-hover: #dcf79a;
+  --color-action-primary-pressed: #bddb59;
+  --color-action-on-primary: #202b0f;
+  --color-action-danger: var(--color-text-danger);
+  --color-focus-ring: #d0ef70;
+  --color-chart-value: #d0ec8b;
+  --color-chart-grid: #3e444d;
+  --color-overlay: #000000a6;
+  --shadow-dialog: 0 12px 40px #00000024;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --color-background-canvas: #f1f3eb;
+  --color-background-surface: #ffffff;
+  --color-background-elevated: #e9eee1;
+  --color-background-accent: #e7f0d1;
+  --color-background-success: #e6f3e9;
+  --color-text-success: #235b43;
+  --color-border-success: #5d9474;
+  --color-border-warning: #af8138;
+  --color-border-danger: #b36958;
+  --color-background-warning: #fff3d9;
+  --color-background-danger: #fcece8;
+  --color-text-primary: #20291b;
+  --color-text-secondary: #4e5e46;
+  --color-text-tertiary: #5d6c55;
+  --color-text-accent: #435d14;
+  --color-text-warning: #79500e;
+  --color-text-danger: #963c2b;
+  --color-border-default: #cbd4c1;
+  --color-border-strong: #7d8b72;
+  --color-action-primary: #c7e85f;
+  --color-action-primary-hover: #bbdc52;
+  --color-action-primary-pressed: #aecb4f;
+  --color-action-on-primary: #25330f;
+  --color-action-danger: var(--color-text-danger);
+  --color-focus-ring: #57751e;
+  --color-chart-value: #57751e;
+  --color-chart-grid: #cbd4c1;
+  --color-overlay: #18200d80;
+  --shadow-dialog: 0 12px 40px #20291b14;
+  color-scheme: light;
+}
+
+/* Review mode: approved default remains 14px; 16px is a readable comparison. */
+[data-text-size="16"] {
+  --font-size-body: 16px;
+  --line-height-body: 24px;
+}
