@@ -6,6 +6,9 @@ import { loadSessions, startOrResumeSession, updateActiveSession } from "./stora
 import { getCompletedSessions } from "./domain/history.js";
 import { historyCardMarkup } from "./ui/history.js";
 import { escapeHtml, formatSessionDate, formatDuration } from "./ui/format.js";
+import { getAnalytics } from "./domain/analytics.js";
+import { analyticsMarkup } from "./ui/analytics.js";
+import { analyticsHref, normalizePeriod } from "./ui/routes.js";
 
 const app = document.querySelector("#app");
 const offlineStatus = document.querySelector("#offline-status");
@@ -112,6 +115,7 @@ function renderHome(sessions) {
         ${startControls(sessions?.some((session) => session.programId === recoveryProgram.id && session.status === "completed"))}`}
     </section>
     <a class="secondary-button history-link" href="#/history">История тренировок</a>
+    <a class="secondary-button history-link" href="#/analytics">Аналитика</a>
     <div class="section-summary"><span>Блоки восстановления</span><span>${exerciseCount(count)}</span></div>
     <ul class="block-list">${blocks.map((block, index) => `<li>
       <a class="block-card" href="#/recovery/${encodeURIComponent(block.id)}" aria-labelledby="title-${escapeHtml(block.id)}">
@@ -230,10 +234,20 @@ function renderHistory(sessions) {
         <p>После завершения занятия здесь появятся его результаты. Текущее занятие можно продолжить на главном экране.</p>
         <a class="primary-link" href="#/">К тренировкам</a></section>`
         : `<p class="page-description">Завершённые занятия — от новых к старым.</p>
-          <ol class="block-list history-list">${completed.map(historyCardMarkup).join("")}</ol>`}`;
+          <ol class="block-list history-list">${completed.map((session) => historyCardMarkup(session)).join("")}</ol>`}`;
 }
 
-function renderResult(session, fromHistory = false) {
+function renderAnalytics(sessions, period) {
+  document.title = "Аналитика — IRON";
+  let stats = null;
+  if (sessions !== null) {
+    try { stats = getAnalytics(sessions, period, new Date()); }
+    catch (error) { console.error("Ошибка расчёта аналитики:", error); }
+  }
+  app.innerHTML = `${backLink()}${analyticsMarkup(stats, period)}`;
+}
+
+function renderResult(session, returnTo = { href: "#/", label: "На главный экран" }) {
   const summary = getSessionSummary(session);
   const duration = formatDuration(summary.durationSeconds);
   document.title = "Итоги занятия — IRON";
@@ -251,7 +265,7 @@ function renderResult(session, fromHistory = false) {
       <div><dt>Пропущено при боли</dt><dd data-result="skipped">${summary.skipped}</dd></div>
       <div><dt>Не выполнено</dt><dd data-result="pending">${summary.pending}</dd></div>
     </dl>
-    ${fromHistory ? '<a class="primary-link" href="#/history">В историю тренировок</a>' : '<a class="primary-link" href="#/">На главный экран</a>'}`;
+    <a class="primary-link" href="${escapeHtml(returnTo.href)}">${escapeHtml(returnTo.label)}</a>`;
 }
 
 function handleExerciseAction(event) {
@@ -330,18 +344,24 @@ function handleSessionAction(event) {
 function renderRoute({ moveFocus = false } = {}) {
   const sessions = readProgress();
   const route = window.location.hash;
+  const [path, search = ""] = route.split("?");
+  const params = new URLSearchParams(search);
+  const period = normalizePeriod(params.get("period"));
   const block = programBlocks().find((item) => route === `#/recovery/${encodeURIComponent(item.id)}`);
-  const fromHistory = route.endsWith("?from=history");
   const result = sessions?.find((session) => session.status === "completed" &&
-    route === `#/session/${encodeURIComponent(session.id)}/summary${fromHistory ? "?from=history" : ""}`);
+    path === `#/session/${encodeURIComponent(session.id)}/summary`);
   if (route === "" || route === "#/") {
     renderHome(sessions);
   } else if (route === "#/history") {
     renderHistory(sessions);
+  } else if (path === "#/analytics") {
+    renderAnalytics(sessions, period);
   } else if (block) {
     renderBlock(block);
   } else if (result) {
-    renderResult(result, fromHistory);
+    const returnTo = params.get("from") === "analytics" ? { href: analyticsHref(period), label: "К аналитике" }
+      : params.get("from") === "history" ? { href: "#/history", label: "В историю тренировок" } : undefined;
+    renderResult(result, returnTo);
   } else {
     document.title = "Экран не найден — IRON";
     app.innerHTML = `${backLink()}<h1 class="page-title" tabindex="-1">Экран не найден</h1><p class="page-description">Вернитесь к блокам восстановления.</p>`;

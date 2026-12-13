@@ -14,3 +14,7 @@ export function formatDuration(seconds) {
   const hours = Math.floor(seconds / 3600);
   return `${hours ? `${hours} ч ` : ""}${Math.floor(seconds % 3600 / 60)} мин ${seconds % 60} сек`;
 }
+
+export function formatDurationClock(seconds) {
+  return `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
