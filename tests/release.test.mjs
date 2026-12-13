@@ -51,7 +51,7 @@ test("GitHub Pages: .nojekyll пустой, HTML и ES Modules использу�
     assert.ok(new URL(path, base).href.startsWith(base.href));
     await stat(new URL(path, root));
   }
-  const modules = ["src/app.js", "src/domain/session.js", "src/domain/progress.js", "src/storage/session-store.js", "src/data/exercises.js", "src/data/recovery-program.js"];
+  const modules = ["src/app.js", "src/domain/session.js", "src/domain/progress.js", "src/domain/history.js", "src/ui/history.js", "src/ui/format.js", "src/storage/session-store.js", "src/data/exercises.js", "src/data/recovery-program.js"];
   for (const module of modules) for (const [, path] of (await read(module)).matchAll(/\bfrom\s+["']([^"']+)["']/g)) {
     assert.ok(path.startsWith("."), `External module: ${path}`);
     const url = new URL(path, new URL(module, base));
@@ -84,13 +84,13 @@ test("manifest, иконки и метатеги iOS готовы к /iron/", as
 
 test("Service Worker устанавливает все ресурсы оболочки в пределах /iron/", async () => {
   const worker = await workerHarness();
-  assert.equal(worker.shell.length, 14);
+  assert.equal(worker.shell.length, 17);
   for (const path of worker.shell) {
     assert.ok(path.startsWith("./"));
     assert.ok(new URL(path, base).href.startsWith(base.href));
     await stat(new URL(path, root));
   }
-  for (const path of ["./src/app.js", "./src/data/exercises.js", "./src/data/recovery-program.js", "./src/domain/session.js", "./src/domain/progress.js", "./src/storage/session-store.js", "./manifest.webmanifest"]) {
+  for (const path of ["./src/app.js", "./src/data/exercises.js", "./src/data/recovery-program.js", "./src/domain/session.js", "./src/domain/progress.js", "./src/domain/history.js", "./src/ui/history.js", "./src/ui/format.js", "./src/storage/session-store.js", "./manifest.webmanifest"]) {
     assert.ok(worker.shell.includes(path));
   }
   assert.match(await read("src/app.js"), /serviceWorker\.register\("\.\/service-worker\.js"\)/);

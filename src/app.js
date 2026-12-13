@@ -3,6 +3,9 @@ import { recoveryProgram } from "./data/recovery-program.js";
 import { getBlockProgress, getSessionSummary } from "./domain/progress.js";
 import { findActiveSession, completeSession, toggleSetCompletion, togglePainSkip } from "./domain/session.js";
 import { loadSessions, startOrResumeSession, updateActiveSession } from "./storage/session-store.js";
+import { getCompletedSessions } from "./domain/history.js";
+import { historyCardMarkup } from "./ui/history.js";
+import { escapeHtml, formatSessionDate, formatDuration } from "./ui/format.js";
 
 const app = document.querySelector("#app");
 const offlineStatus = document.querySelector("#offline-status");
@@ -11,12 +14,6 @@ let activeSession = null;
 let progressAvailable = true;
 
 const arrow = '<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[character]);
-}
 
 function plural(count, forms) {
   const lastTwo = count % 100;
@@ -56,7 +53,7 @@ function readProgress() {
     activeSession = null;
     progressAvailable = false;
     const notice = document.querySelector("#storage-error");
-    notice.textContent = "Не удалось прочитать сохранённый прогресс. Блоки доступны для просмотра, данные не изменены.";
+    notice.textContent = "Не удалось прочитать сохранённые занятия. Данные не изменены.";
     notice.hidden = false;
     console.error("Ошибка чтения прогресса:", error);
     return null;
@@ -80,12 +77,6 @@ function progressMarkup(block) {
     <progress class="block-progress" value="${progress.completed}" max="${progress.total}"
       aria-label="${escapeHtml(block.name)}: выполнено ${progress.completed} из ${setCount(progress.total)}"></progress>
     <p class="progress-note">${note}</p>`;
-}
-
-function formatSessionDate(value) {
-  return new Intl.DateTimeFormat("ru-RU", {
-    day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
-  }).format(new Date(value));
 }
 
 function sessionControls() {
@@ -120,6 +111,7 @@ function renderHome(sessions) {
         ${sessionControls()}` : `<p class="session-heading">${progressAvailable ? "Готовы к восстановлению?" : "Занятие недоступно"}</p>
         ${startControls(sessions?.some((session) => session.programId === recoveryProgram.id && session.status === "completed"))}`}
     </section>
+    <a class="secondary-button history-link" href="#/history">История тренировок</a>
     <div class="section-summary"><span>Блоки восстановления</span><span>${exerciseCount(count)}</span></div>
     <ul class="block-list">${blocks.map((block, index) => `<li>
       <a class="block-card" href="#/recovery/${encodeURIComponent(block.id)}" aria-labelledby="title-${escapeHtml(block.id)}">
@@ -225,13 +217,27 @@ function renderBlock(block) {
       ${activeSession ? sessionControls() : ""}`}`;
 }
 
-function renderResult(session) {
+function renderHistory(sessions) {
+  document.title = "История тренировок — IRON";
+  const completed = sessions === null ? null : getCompletedSessions(sessions);
+  app.innerHTML = `${backLink()}
+    <p class="eyebrow">Твои занятия</p>
+    <h1 class="page-title" tabindex="-1">История тренировок</h1>
+    ${completed === null ? `<section class="empty-state"><h2>История недоступна</h2>
+      <p>Не удалось прочитать сохранённые занятия. Попробуйте открыть историю позже. Данные не изменены.</p>
+      <a class="primary-link" href="#/">На главный экран</a></section>`
+      : completed.length === 0 ? `<section class="empty-state"><h2>Пока нет завершённых тренировок</h2>
+        <p>После завершения занятия здесь появятся его результаты. Текущее занятие можно продолжить на главном экране.</p>
+        <a class="primary-link" href="#/">К тренировкам</a></section>`
+        : `<p class="page-description">Завершённые занятия — от новых к старым.</p>
+          <ol class="block-list history-list">${completed.map(historyCardMarkup).join("")}</ol>`}`;
+}
+
+function renderResult(session, fromHistory = false) {
   const summary = getSessionSummary(session);
-  const seconds = summary.durationSeconds;
-  const hours = Math.floor(seconds / 3600);
-  const duration = `${hours ? `${hours} ч ` : ""}${Math.floor(seconds % 3600 / 60)} мин ${seconds % 60} сек`;
+  const duration = formatDuration(summary.durationSeconds);
   document.title = "Итоги занятия — IRON";
-  app.innerHTML = `<p class="eyebrow">Recovery · Итоги</p>
+  app.innerHTML = `<p class="eyebrow">Итоги занятия</p>
     <h1 class="page-title" tabindex="-1">Занятие завершено</h1>
     <div class="session-panel">
       <p class="session-heading">${escapeHtml(session.programName)}</p>
@@ -245,7 +251,7 @@ function renderResult(session) {
       <div><dt>Пропущено при боли</dt><dd data-result="skipped">${summary.skipped}</dd></div>
       <div><dt>Не выполнено</dt><dd data-result="pending">${summary.pending}</dd></div>
     </dl>
-    <a class="primary-link" href="#/">На главный экран</a>`;
+    ${fromHistory ? '<a class="primary-link" href="#/history">В историю тренировок</a>' : '<a class="primary-link" href="#/">На главный экран</a>'}`;
 }
 
 function handleExerciseAction(event) {
@@ -325,13 +331,17 @@ function renderRoute({ moveFocus = false } = {}) {
   const sessions = readProgress();
   const route = window.location.hash;
   const block = programBlocks().find((item) => route === `#/recovery/${encodeURIComponent(item.id)}`);
-  const result = sessions?.find((session) => session.status === "completed" && route === `#/session/${encodeURIComponent(session.id)}/summary`);
+  const fromHistory = route.endsWith("?from=history");
+  const result = sessions?.find((session) => session.status === "completed" &&
+    route === `#/session/${encodeURIComponent(session.id)}/summary${fromHistory ? "?from=history" : ""}`);
   if (route === "" || route === "#/") {
     renderHome(sessions);
+  } else if (route === "#/history") {
+    renderHistory(sessions);
   } else if (block) {
     renderBlock(block);
   } else if (result) {
-    renderResult(result);
+    renderResult(result, fromHistory);
   } else {
     document.title = "Экран не найден — IRON";
     app.innerHTML = `${backLink()}<h1 class="page-title" tabindex="-1">Экран не найден</h1><p class="page-description">Вернитесь к блокам восстановления.</p>`;

@@ -50,6 +50,13 @@ main { margin-top: 34px; }
 .block-list > li { min-width: 0; }
 .block-card { display: block; padding: 20px; border: 1px solid transparent; border-radius: 20px; background: var(--surface); transition: border-color 150ms ease, background 150ms ease; }
 .block-card:active { background: #292b2e; border-color: var(--accent); }
+.history-link { display: flex; align-items: center; justify-content: center; text-align: center; }
+.history-list { margin-top: 24px; }
+.history-title { font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
+.history-date { margin-top: 10px; color: var(--muted); font-size: 13px; }
+.history-state { margin-top: 16px; color: #dedfdb; font-size: 13px; }
+.history-card[data-execution="full"] .history-state { color: var(--accent); }
+.history-duration { margin-top: 18px; font-size: 17px; font-variant-numeric: tabular-nums; }
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .block-number { display: grid; place-items: center; width: 34px; height: 30px; border: 1px solid #48533a; border-radius: 9px; color: var(--accent); font-size: 12px; font-variant-numeric: tabular-nums; }
 .arrow { width: 20px; height: 20px; flex-shrink: 0; color: var(--accent); }
