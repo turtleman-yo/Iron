@@ -229,10 +229,9 @@
       "width": 390,
       "theme": "dark",
       "textSize": 14,
-      "exactPixels": false,
-      "changedPixels": 4,
-      "totalPixels": 263200,
-      "maxChannelDifference": 1,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
       "withinTolerance": true
     },
     {
@@ -370,10 +369,9 @@
       "width": 390,
       "theme": "light",
       "textSize": 16,
-      "exactPixels": false,
-      "changedPixels": 16,
-      "totalPixels": 212100,
-      "maxChannelDifference": 1,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
       "withinTolerance": true
     },
     {
