@@ -1,0 +1,11 @@
+// Stateless presentation helpers; no persistence or application imports.
+export const numeric=v=>`<span class="numeric">${v}</span>`;
+export const icon=name=>`<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+export const format=n=>String(n).replace('.',',');
+export function progress(done,total,skipped=0,label='Выполнено'){
+ if(!total)return '<div class="notice"><strong>Нет назначений</strong><p>Процент выполнения не определён.</p></div>';
+ const percentage=Math.round(done/total*100);
+ return `<div class="progress-block"><div class="progress-label"><span>${label} ${numeric(done)} из ${numeric(total)}</span><strong class="numeric">${percentage}%</strong></div><div class="progress-track" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-valuetext="Выполнено ${done} из ${total}, ${percentage}%"><span class="progress-fill" style="width:${done/total*100}%"></span></div>${skipped?`<p class="caption">Пропущено из-за боли: ${numeric(skipped)}. В выполнение не входит.</p>`:''}</div>`;
+}
+export function metric(title,value,note){return `<article class="card stack"><h3 class="metric-title">${title}</h3><div class="metric-value numeric">${value}</div><p class="metric-note">${note}</p></article>`;}
+export function workoutCard(d){return `<article class="card stack"><div class="spread"><span class="eyebrow">${d.kind}</span><span class="badge ${d.status==='active'?'active':d.status==='full'?'success':''}">${d.statusLabel}</span></div><h3 class="workout-title">${d.title}</h3><p class="workout-meta">${numeric(d.total)} подходов · ${numeric(3)} блока</p>${d.status==='ready'?'<p class="caption">Занятие ещё не начато.</p>':progress(d.done,d.total)}<p class="caption">${d.status==='active'?`${numeric(d.elapsed??'18:42')} с начала`:d.status==='ready'?'Результаты появятся после начала и выполнения.':`${numeric('36:20')} от начала до завершения, включая перерывы`}</p><button type="button" class="button ${d.status==='completed'||d.status==='full'?'secondary':''} full" data-workout-action="${d.status}">${d.status==='ready'?'Начать тренировку':d.status==='active'?'Продолжить':'Посмотреть итог'}</button></article>`;}

@@ -1,0 +1,433 @@
+{
+  "checks": [
+    "0.1.0, all 12 sections, shared tokens inspector/download source, full local licenses, authentic local fonts and no service worker",
+    "All 16 width/theme/text combinations match accepted text, component geometry and computed styles; targets >=44x44, no overflow, anchors/panels clear",
+    "24 full-section screenshots preserve accepted rendering: exact match or at most 2/255 antialias delta in <=0.01% of pixels, all 12 sections at dark/14px and light/16px, width390",
+    "Preserved shared dialog focus/validation, decimal input, null, pain skip/undo, timer, button states, start, periods, switch, filters, retry/reset and chart gaps",
+    "16px result dialog remains usable at320x480",
+    "Cold local-resource loading with external Internet routes blocked; all runtime HTTP resources same local origin, local TTF requested, no external attempts/storage writes/SW/errors; file:// gives explicit startup instruction"
+  ],
+  "matrix": [
+    {
+      "width": 320,
+      "theme": "dark",
+      "textSize": 14,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "textSize": 16,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 320,
+      "theme": "light",
+      "textSize": 14,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 320,
+      "theme": "light",
+      "textSize": 16,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 375,
+      "theme": "dark",
+      "textSize": 14,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 375,
+      "theme": "dark",
+      "textSize": 16,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 375,
+      "theme": "light",
+      "textSize": 14,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 375,
+      "theme": "light",
+      "textSize": 16,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "textSize": 16,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "textSize": 14,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 430,
+      "theme": "dark",
+      "textSize": 14,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 430,
+      "theme": "dark",
+      "textSize": 16,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 430,
+      "theme": "light",
+      "textSize": 14,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    },
+    {
+      "width": 430,
+      "theme": "light",
+      "textSize": 16,
+      "acceptedComponentParity": true,
+      "noOverflow": true,
+      "touchTargets": true,
+      "bottomPanelsClear": true
+    }
+  ],
+  "pixels": [
+    {
+      "section": "s-01",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-02",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-03",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-04",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-05",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-06",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-07",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-08",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-09",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-10",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-11",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-12",
+      "width": 390,
+      "theme": "dark",
+      "textSize": 14,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-01",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-02",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-03",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-04",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-05",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-06",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-07",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-08",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-09",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-10",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-11",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    },
+    {
+      "section": "s-12",
+      "width": 390,
+      "theme": "light",
+      "textSize": 16,
+      "exactPixels": true,
+      "changedPixels": 0,
+      "maxChannelDifference": 0,
+      "withinTolerance": true
+    }
+  ],
+  "fonts": [
+    {
+      "selector": ".reading-sample",
+      "expected": "Manrope",
+      "actual": [
+        {
+          "familyName": "Manrope ExtraLight",
+          "postScriptName": "Manrope-Regular",
+          "isCustomFont": true,
+          "glyphCount": 112
+        }
+      ]
+    },
+    {
+      "selector": "#timer-display",
+      "expected": "IBM Plex Sans",
+      "actual": [
+        {
+          "familyName": "IBM Plex Sans",
+          "postScriptName": "IBMPlexSans-Medium",
+          "isCustomFont": true,
+          "glyphCount": 5
+        }
+      ]
+    }
+  ],
+  "blockedExternal": [],
+  "httpFailures": [],
+  "jsErrors": [],
+  "storageWrites": [],
+  "runtimeOrigins": [
+    "http://127.0.0.1:8032"
+  ],
+  "catalogHtmlSha256": "adec1a090c396b9c8c147db71bf6aa1b600cb871178b6de525cfa21dac49efb1",
+  "realIPhone": false
+}
