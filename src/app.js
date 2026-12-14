@@ -9,12 +9,14 @@ import { escapeHtml, formatSessionDate, formatDuration } from "./ui/format.js";
 import { getAnalytics } from "./domain/analytics.js";
 import { analyticsMarkup } from "./ui/analytics.js";
 import { analyticsHref, normalizePeriod } from "./ui/routes.js";
+import { mountExerciseLibrary } from "./ui/exercise-library.js";
 
 const app = document.querySelector("#app");
 const offlineStatus = document.querySelector("#offline-status");
 const exercisesById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 let activeSession = null;
 let progressAvailable = true;
+let library = null;
 
 const arrow = '<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
@@ -116,6 +118,7 @@ function renderHome(sessions) {
     </section>
     <a class="secondary-button history-link" href="#/history">История тренировок</a>
     <a class="secondary-button history-link" href="#/analytics">Аналитика</a>
+    <a class="secondary-button history-link" href="#/exercises">Библиотека упражнений</a>
     <div class="section-summary"><span>Блоки восстановления</span><span>${exerciseCount(count)}</span></div>
     <ul class="block-list">${blocks.map((block, index) => `<li>
       <a class="block-card" href="#/recovery/${encodeURIComponent(block.id)}" aria-labelledby="title-${escapeHtml(block.id)}">
@@ -342,6 +345,20 @@ function handleSessionAction(event) {
 }
 
 function renderRoute({ moveFocus = false } = {}) {
+  const libraryPath = window.location.hash.split("?")[0];
+  if (libraryPath === "#/exercises" || /^#\/exercises\/(new|[^/]+(?:\/edit)?)$/.test(libraryPath)) {
+    if (library?.host.isConnected && library.path === libraryPath) {
+      library.refresh();
+      return;
+    }
+    library?.destroy();
+    document.title = "Библиотека упражнений — IRON";
+    document.querySelector("#storage-error").hidden = true;
+    library = { ...mountExerciseLibrary(app, window.location.hash, { moveFocus }), path: libraryPath };
+    return;
+  }
+  library?.destroy();
+  library = null;
   const sessions = readProgress();
   const route = window.location.hash;
   const [path, search = ""] = route.split("?");
