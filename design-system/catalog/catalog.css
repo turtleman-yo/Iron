@@ -2,7 +2,7 @@
 .site-header{position:sticky;top:0;z-index:20;background:var(--color-background-canvas);border-bottom:1px solid var(--color-border-default);padding:calc(var(--space-lg) + env(safe-area-inset-top)) var(--space-screen) var(--space-lg)}
 .header-inner{max-width:1320px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:var(--space-lg)}
 .brand{display:flex;align-items:center;gap:var(--space-md);text-decoration:none;min-height:var(--size-touch-target)}
-.brand-mark{color:var(--color-text-accent);width:28px;height:28px}
+.brand-mark{border-radius:var(--radius-small)}
 .brand-name{font-size:24px;line-height:28px;letter-spacing:-.06em;font-weight:var(--font-weight-bold)}
 .brand-label{padding-left:var(--space-md);border-left:1px solid var(--color-border-default);color:var(--color-text-secondary);font-size:12px;line-height:16px}
 .header-actions{display:flex;align-items:center;gap:var(--space-md)}

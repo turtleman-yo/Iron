@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import vm from "node:vm";
+import { syncBrandAssets } from "../scripts/sync-brand-assets.mjs";
 
 const root = new URL("../", import.meta.url);
 const base = new URL("https://example.invalid/iron/");
@@ -64,7 +65,10 @@ test("manifest, иконки и метатеги iOS готовы к /iron/", as
   const manifest = JSON.parse(await read("manifest.webmanifest"));
   for (const field of ["id", "start_url", "scope"]) assert.equal(new URL(manifest[field], base).href, base.href);
   assert.equal(manifest.display, "standalone");
-  assert.deepEqual(manifest.icons.map((icon) => icon.sizes), ["192x192", "512x512"]);
+  assert.deepEqual(manifest.icons.map(({ sizes, purpose }) => [sizes, purpose]), [
+    ["192x192", "any"], ["512x512", "any"],
+    ["192x192", "maskable"], ["512x512", "maskable"],
+  ]);
   for (const icon of manifest.icons) {
     const data = await readFile(new URL(icon.src, root));
     assert.equal(data.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
@@ -84,7 +88,14 @@ test("manifest, иконки и метатеги iOS готовы к /iron/", as
 
 test("Service Worker устанавливает все ресурсы оболочки в пределах /iron/", async () => {
   const worker = await workerHarness();
-  assert.equal(worker.shell.length, 20);
+  assert.equal(new Set(worker.shell).size, worker.shell.length);
+  const html = await read("index.html");
+  const manifest = JSON.parse(await read("manifest.webmanifest"));
+  const resources = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+    .map((match) => match[1]).filter((path) => !path.startsWith("#"));
+  for (const path of [...resources, ...manifest.icons.map((icon) => icon.src)]) {
+    assert.ok(worker.shell.includes(path), `Missing shell resource: ${path}`);
+  }
   for (const path of worker.shell) {
     assert.ok(path.startsWith("./"));
     assert.ok(new URL(path, base).href.startsWith(base.href));
@@ -94,6 +105,10 @@ test("Service Worker устанавливает все ресурсы оболо
     assert.ok(worker.shell.includes(path));
   }
   assert.match(await read("src/app.js"), /serviceWorker\.register\("\.\/service-worker\.js"\)/);
+});
+
+test("публикуемые бренд-ассеты совпадают с утверждёнными оригиналами дизайн-системы", async () => {
+  await syncBrandAssets(true);
 });
 
 test("Service Worker отдаёт офлайн прямую hash-ссылку и не перехватывает чужие пути", async () => {
