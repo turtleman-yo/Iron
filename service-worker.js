@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "iron-pwa-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v8`;
+const CACHE_NAME = `${CACHE_PREFIX}v9`;
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -21,6 +21,11 @@ const APP_SHELL = [
   "./assets/icons/apple-touch-icon.png",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
+  "./assets/icons/favicon.svg",
+  "./assets/icons/favicon.ico",
+  "./assets/icons/logo-horizontal.svg",
+  "./assets/icons/maskable-192.png",
+  "./assets/icons/maskable-512.png",
 ];
 
 self.addEventListener("install", (event) => {

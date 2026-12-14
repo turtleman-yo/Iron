@@ -1,0 +1,17 @@
+/* Brand review layout. Shared typography, colors and cards come from the design system. */
+.brand-review{max-width:880px;margin:auto;padding:var(--space-screen);gap:var(--space-xl)}
+.brand-review h1{font-size:var(--font-size-title)}
+.brand-review h2{font-size:var(--font-size-body)}
+.brand-review a{display:inline-flex;align-items:center;min-height:var(--size-touch-target)}
+.brand-review p{overflow-wrap:anywhere}
+.wordmark{display:block;width:100%;max-width:540px;height:auto}
+.asset-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-lg)}
+.large-mark{width:128px;height:128px}
+.installation-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-lg)}
+.installation-grid figure{margin:0;min-width:0}
+.installation-grid img{display:block;width:100%;max-width:120px;height:auto}
+.installation-grid figcaption{font-size:var(--font-size-caption);padding-top:var(--space-sm)}
+.ios-mask{border-radius:22.5%}
+.circle-mask{border-radius:50%}
+.safe-mask{clip-path:circle(40%)}
+@media(max-width:600px){.installation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

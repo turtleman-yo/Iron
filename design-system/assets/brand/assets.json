@@ -1,0 +1,120 @@
+{
+  "brand": "IRON B2 Cut",
+  "sourceGeometry": {
+    "icon.svg": "7ff6494317278d5063c88cfd9f57fa093630d077ae5b162b6caa17b949d18664",
+    "favicon.svg": "9a85e149970f628118d109bd63c4ade0003b671e02a5b39416dbca7529ae1518"
+  },
+  "tokenSource": {
+    "path": "../../tokens/tokens.css",
+    "sha256": "155967b8b2f6766d5b703d0e64e44c94cc398d67c18986d83ad222f1202061bc",
+    "foreground": "--color-action-primary (dark)",
+    "background": "--color-background-canvas (dark)",
+    "wordmark": "--color-text-primary (dark)"
+  },
+  "wordmarkFont": {
+    "path": "../fonts/Manrope-Variable.ttf",
+    "sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6",
+    "weight": 700,
+    "size": 64,
+    "tracking": -3.84,
+    "conversion": "CoreText outlines; Manrope-Bold; no runtime font dependency",
+    "license": "../fonts/manrope-OFL.txt"
+  },
+  "files": [
+    {
+      "file": "apple-touch-icon.png",
+      "bytes": 3890,
+      "sha256": "dfeb21a08315b63d017802fafc732925b6da69ab1fa86728c82df0e5f075bcac"
+    },
+    {
+      "file": "export-recipe.json",
+      "bytes": 1095,
+      "sha256": "dab03a8304b95f20737b5d306c5b39dbf89009c47839540c65c3729c4f31f105"
+    },
+    {
+      "file": "favicon-16.png",
+      "bytes": 415,
+      "sha256": "80fc317bb500bd53c7707dceee03a85dab1a2dc9f1a5034073dced7f7bae2971"
+    },
+    {
+      "file": "favicon-20.png",
+      "bytes": 490,
+      "sha256": "e9beb427da5ca0f9f1392bc83b740aa50fa7b487d1fda5b2d826d5e80511290b"
+    },
+    {
+      "file": "favicon-24.png",
+      "bytes": 590,
+      "sha256": "acf0b6beb2dcf3e9778717634655de7233e08c13990e462a32c96a4e7e6a841e"
+    },
+    {
+      "file": "favicon-32.png",
+      "bytes": 707,
+      "sha256": "e67792671e071294421e2fe2783e1af5d992a663ff88a34c442c1f0ed69dc553"
+    },
+    {
+      "file": "favicon-48.png",
+      "bytes": 998,
+      "sha256": "b0e6001abde75d8664de5a06ffd0c2a0a728d72726659ec40d545e1361c2f101"
+    },
+    {
+      "file": "favicon.ico",
+      "bytes": 2174,
+      "sha256": "dd720bb21c9888bd19b6386c8462cf2f988a5ef88766e3606095258d229399f0"
+    },
+    {
+      "file": "favicon.svg",
+      "bytes": 461,
+      "sha256": "9a85e149970f628118d109bd63c4ade0003b671e02a5b39416dbca7529ae1518"
+    },
+    {
+      "file": "icon-192.png",
+      "bytes": 4320,
+      "sha256": "89f4bdbf313fed68321917d382ddea0d4ddd6bdf42637f0fceafc09135ae27a2"
+    },
+    {
+      "file": "icon-512.png",
+      "bytes": 15297,
+      "sha256": "ebf4abdb515456083446a851a0b4413e8f03bce64f0b06191ed4b3a94ee8fa59"
+    },
+    {
+      "file": "icon.svg",
+      "bytes": 454,
+      "sha256": "7ff6494317278d5063c88cfd9f57fa093630d077ae5b162b6caa17b949d18664"
+    },
+    {
+      "file": "logo-horizontal.svg",
+      "bytes": 2275,
+      "sha256": "12b252c558b23c0dc978994dc58fc77c1d777d27bcce7058f5a5218b16802964"
+    },
+    {
+      "file": "manifest-icons.json",
+      "bytes": 518,
+      "sha256": "c65be05dc9a972118a085d5e691d82e6dc5acdffa8c5b0445259ff34901d660c"
+    },
+    {
+      "file": "mark-small.svg",
+      "bytes": 411,
+      "sha256": "d9a0e394e1cb376f3a95a03101eabd966b39fc2cfef17048cc84a7cddda50dae"
+    },
+    {
+      "file": "mark.svg",
+      "bytes": 404,
+      "sha256": "25edc683e80666a1b4d2d791af6ff11617e86770d8ac71277ac6f4ea322d42d1"
+    },
+    {
+      "file": "maskable-192.png",
+      "bytes": 3716,
+      "sha256": "960369259c551fd101eec3bd6d319135f970bbdffb56734c33a1e8ff3b03e5c4"
+    },
+    {
+      "file": "maskable-512.png",
+      "bytes": 14135,
+      "sha256": "0cf3a9f339bd519d0bbd0153a7bebf8dfcb924ab3514ff6d2ca55ed1a77845c0"
+    },
+    {
+      "file": "maskable.svg",
+      "bytes": 498,
+      "sha256": "ee43530bf320abe972fb606e976518ed000c8d277406271ad27f52d673d36ec3"
+    }
+  ]
+}

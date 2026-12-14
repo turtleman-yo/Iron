@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <title>IRON · B2 Cut · favicon</title>
+  <rect width="100" height="100" fill="#101113"/>
+  <g id="mark" fill="#d0ef70" transform="matrix(1 0 -0.085 1 4.25 0)">
+    <path id="half" d="M33 19.5H74.75Q77 19.5 77 21.75V24Q77 34 67 34H60.5V44.5L39.5 47.5V34H25.25Q23 34 23 31.75V29.5Q23 19.5 33 19.5Z"/>
+    <use href="#half" transform="rotate(180 50 50)"/>
+  </g>
+</svg>
