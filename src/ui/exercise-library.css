@@ -1,0 +1,30 @@
+/* Screen composition only. Shared controls/cards are loaded from the canonical component sheet in Shadow DOM. */
+:host{display:block;color:var(--color-text-primary);background:var(--color-background-canvas);font:var(--font-weight-regular) var(--font-size-body)/var(--line-height-body) var(--font-interface);font-synthesis:none;border-radius:var(--radius-card)}
+.library{padding:var(--space-card);gap:var(--space-xl)}
+h1{font-size:var(--font-size-title);line-height:var(--line-height-title);letter-spacing:-.04em}
+h1,h2{overflow-wrap:anywhere}
+h3{font-size:var(--font-size-body);line-height:var(--line-height-body)}
+p,dd,a{overflow-wrap:anywhere}
+a.back{display:inline-flex;align-items:center;min-height:var(--size-touch-target)}
+.library-top{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);flex-wrap:wrap}
+.library-top img{width:30px;height:30px;border-radius:var(--radius-small)}
+.title-row{display:flex;align-items:center;gap:var(--space-sm)}
+.filters{display:grid;grid-template-columns:1fr;gap:var(--space-md)}
+input[type=search],input[type=text],textarea.input{font:inherit;color:var(--color-text-primary);font-family:var(--font-interface);font-size:var(--font-size-body);line-height:var(--line-height-body)}
+textarea{min-height:104px;resize:vertical}
+.card-list{list-style:none;padding:0;margin:0;display:grid;gap:var(--space-md)}
+.card-list .card{gap:var(--space-md)}
+.metas{display:grid;gap:var(--space-xs);color:var(--color-text-secondary)}
+.status{min-height:var(--line-height-body)}
+.optional summary{display:flex;align-items:center;min-height:var(--size-touch-target);cursor:pointer;font-weight:var(--font-weight-semibold)}
+.optional[open] summary{margin-bottom:var(--space-lg)}
+.form-actions{display:flex;gap:var(--space-sm);flex-wrap:wrap;padding-bottom:env(safe-area-inset-bottom)}
+.form-actions>*{flex:1}
+.detail-fields{display:grid;gap:var(--space-lg);margin:0}
+.detail-fields dt{color:var(--color-text-secondary);margin-bottom:var(--space-xs)}
+.detail-fields dd{white-space:pre-wrap}
+.notice p{white-space:pre-line}
+.technique-text{white-space:pre-wrap}
+.segment{flex-basis:auto}
+.theme-control{margin-left:auto}
+@media(min-width:480px){.filters{grid-template-columns:1fr 1fr}.form-columns.stack{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-lg)}}

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "iron-pwa-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v9`;
+const CACHE_NAME = `${CACHE_PREFIX}v10`;
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -26,6 +26,16 @@ const APP_SHELL = [
   "./assets/icons/logo-horizontal.svg",
   "./assets/icons/maskable-192.png",
   "./assets/icons/maskable-512.png",
+  "./src/domain/exercise-catalog.js",
+  "./src/storage/exercise-catalog-store.js",
+  "./src/ui/exercise-library.js",
+  "./src/ui/exercise-library.css",
+  "./design-system/tokens/tokens.css",
+  "./design-system/tokens/fonts.css",
+  "./design-system/components/index.css",
+  "./design-system/assets/fonts/Manrope-Variable.ttf",
+  "./design-system/assets/fonts/IBMPlexSans-Variable.ttf",
+  "./design-system/assets/brand/icon.svg",
 ];
 
 self.addEventListener("install", (event) => {
