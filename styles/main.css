@@ -1,6 +1,7 @@
 /* Screen composition; semantic tokens and reusable controls come from design-system/. */
-:root { -webkit-text-size-adjust:100%; --surface:var(--color-background-surface); --accent:var(--color-text-accent); --muted:var(--color-text-secondary); --line:var(--color-border-default); }
-html,body { height:100%; overflow:hidden; background:var(--color-background-surface); }
+:root { -webkit-text-size-adjust:100%; --surface:var(--color-background-surface); --accent:var(--color-text-accent); --muted:var(--color-text-secondary); --line:var(--color-border-default); --shell-resting-height:100vh; }
+@supports (height:100dvh) { :root { --shell-resting-height:100dvh; } }
+html,body { height:var(--shell-resting-height); overflow:hidden; background:var(--color-background-surface); }
 body { font-family:var(--font-interface); font-size:var(--font-size-body); line-height:var(--line-height-body); }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -14,8 +15,8 @@ h1, h2, h3 { text-wrap: balance; }
 p { line-height: 1.5; }
 [hidden] { display: none !important; }
 
-.iron-shell { position:fixed; top:var(--keyboard-offset-top,0px); right:0; bottom:var(--keyboard-inset-bottom,0px); left:0; width:100%; max-width:620px; margin:0 auto; display:flex; flex-direction:column; overflow:hidden; isolation:isolate; background:var(--color-background-surface); }
-.app-header { position:relative; z-index:1; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:var(--space-lg); padding:calc(var(--space-sm) + env(safe-area-inset-top)) max(var(--space-screen),env(safe-area-inset-right)) var(--space-sm) max(var(--space-screen),env(safe-area-inset-left)); border-bottom:1px solid var(--color-border-default); background:var(--color-background-surface); }
+.iron-shell { position:relative; top:var(--keyboard-offset-top,0px); width:100%; max-width:620px; height:var(--keyboard-height,100%); margin:0 auto; display:flex; flex-direction:column; overflow:hidden; background:var(--color-background-surface); }
+.app-header { position:sticky; top:0; z-index:1; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:var(--space-lg); padding:calc(var(--space-sm) + env(safe-area-inset-top)) max(var(--space-screen),env(safe-area-inset-right)) var(--space-sm) max(var(--space-screen),env(safe-area-inset-left)); border-bottom:1px solid var(--color-border-default); background:var(--color-background-surface); -webkit-backdrop-filter:none; backdrop-filter:none; filter:none; }
 .shell-content { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; scroll-padding-block:var(--space-lg); padding:var(--space-screen) max(var(--space-screen),env(safe-area-inset-right)) var(--space-2xl) max(var(--space-screen),env(safe-area-inset-left)); background:var(--color-background-canvas); }
 .iron-shell[data-training="true"] .shell-content { padding-bottom:calc(var(--space-2xl) + env(safe-area-inset-bottom)); }
 .iron-shell[data-keyboard="true"] { --navigation-safe-area-bottom:0px; }
@@ -160,6 +161,7 @@ button.primary-link:disabled { background: var(--line); color: var(--muted); cur
 .empty-state h2 { font-size: 22px; line-height: 1.25; }
 .empty-state p { margin-top: 12px; color: var(--muted); font-size: 14px; }
 .primary-link { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 26px; padding: 12px 16px; border-radius: var(--radius-card); background: var(--color-action-primary); color: var(--color-action-on-primary); font-size: 15px; font-weight: 650; }
+.button .arrow,.primary-link .arrow { color:inherit; }
 .notice { margin-top: 20px; padding: 16px; border: 1px solid var(--color-border-danger); border-radius: var(--radius-card); color: var(--color-text-danger); font-size: 14px; }
 .app-footer { display: flex; align-items: baseline; gap: 8px; margin-top: 30px; color: var(--muted); }
 .app-footer p { font-size: var(--font-size-caption); }
@@ -172,7 +174,6 @@ button.primary-link:disabled { background: var(--line); color: var(--muted); cur
 }
 
 @media (max-width: 350px) {
-  .iron-shell { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
   .block-card, .exercise { padding: 18px; }
   .brand-caption { max-width: 100px; }
 }
