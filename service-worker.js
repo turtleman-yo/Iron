@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "iron-pwa-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v10`;
+const CACHE_NAME = `${CACHE_PREFIX}v12`;
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -30,16 +30,20 @@ const APP_SHELL = [
   "./src/storage/exercise-catalog-store.js",
   "./src/ui/exercise-library.js",
   "./src/ui/exercise-library.css",
+  "./design-system/tokens/index.css",
   "./design-system/tokens/tokens.css",
   "./design-system/tokens/fonts.css",
   "./design-system/components/index.css",
+  "./design-system/components/bottom-navigation.js",
   "./design-system/assets/fonts/Manrope-Variable.ttf",
   "./design-system/assets/fonts/IBMPlexSans-Variable.ttf",
   "./design-system/assets/brand/icon.svg",
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  // A new shell must not inherit stale resources from the browser's HTTP cache.
+  const requests = APP_SHELL.map(path => new Request(new URL(path, self.location.href), { cache: "reload" }));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(requests)));
 });
 
 self.addEventListener("activate", (event) => {

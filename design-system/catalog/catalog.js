@@ -1,3 +1,4 @@
+import {bottomNavigation,APP_NAVIGATION} from '../components/bottom-navigation.js';
 import {numeric,icon,format,progress,metric,workoutCard} from '../components/render.js';
 import {createDialog} from '../components/dialog.js';
 import {analytics,navData,filteredData,initialSets,chartDays,chartData} from './fixtures.js';
@@ -105,3 +106,15 @@ $('#chart-kind').addEventListener('change',renderChart);$('#chart-day').addEvent
 $('#reset-all').addEventListener('click',()=>{clearTimeout(buttonTimeout);clearTimeout(noticeTimeout);$('#button-state').value='default';renderButtonState('default');$('#button-message').textContent='';$('#workout-state').value='active';workoutDone=5;renderWorkouts();$('#workout-message').textContent='';setPeriod('week');$('#field-state').value='empty';setFieldState('empty');timer.initial=90;timer.remaining=90;timer.running=false;renderTimer();$('#timer-message').textContent='';sets=initialSets();renderSets();$('#progress-case').value='partial';setProgressCase('partial');setNav('workout');$('#hint-switch').setAttribute('aria-checked','true');$('#switch-hint').hidden=false;$$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed','true'));renderFilters();$('#modal-message').textContent='';$('#notice-state').value='warning';renderNotice('warning');$('#chart-kind').value='regularity';chartDay=0;renderChart();});
 renderWorkouts();setPeriod('week');renderButtonState('default');renderTimer();renderSets();renderProgress();setNav('workout');renderFilters();renderNotice('warning');renderChart();
 Promise.all([document.fonts.load('600 20px "IRON Manrope"','ЖЩДЛЙЁ 0123456789'),document.fonts.load('500 40px "IRON Plex"','0123456789')]).then(f=>{if(f.some(x=>!x.length))throw Error('Missing local font');root.dataset.fontState='ready';$('#font-status').textContent='Локальные Manrope и IBM Plex Sans загружены · без внешних ресурсов';}).catch(()=>{root.dataset.fontState='error';$('.layout').hidden=true;$('#font-error').hidden=false;});
+
+const shellExample=document.querySelector('#shell-navigation-example');
+function showShellNavigation(section='home') {
+ shellExample.innerHTML=bottomNavigation(section);
+}
+shellExample.addEventListener('click',event=>{
+ const link=event.target.closest('a'); if(!link)return;
+ event.preventDefault();
+ const item=APP_NAVIGATION.find(item=>item.href===link.getAttribute('href'));
+ if(item){showShellNavigation(item.id);document.querySelector('#shell-navigation-selection').textContent=item.label;shellExample.querySelector('[aria-current]').focus();}
+});
+showShellNavigation();
