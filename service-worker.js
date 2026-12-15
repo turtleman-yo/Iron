@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "iron-pwa-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v12`;
+const CACHE_NAME = `${CACHE_PREFIX}v13`;
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -16,6 +16,7 @@ const APP_SHELL = [
   "./src/domain/analytics.js",
   "./src/ui/analytics.js",
   "./src/ui/routes.js",
+  "./src/ui/viewport.js",
   "./src/storage/session-store.js",
   "./assets/icons/icon.svg",
   "./assets/icons/apple-touch-icon.png",
