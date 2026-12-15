@@ -11,6 +11,7 @@ import { analyticsMarkup } from "./ui/analytics.js";
 import { analyticsHref, parseAppRoute, withTheme } from "./ui/routes.js";
 import { APP_NAVIGATION, bottomNavigation } from "../design-system/components/bottom-navigation.js";
 import { mountExerciseLibrary } from "./ui/exercise-library.js";
+import { mountViewport } from "./ui/viewport.js";
 
 const app = document.querySelector("#app");
 const offlineStatus = document.querySelector("#offline-status");
@@ -519,13 +520,7 @@ document.addEventListener("click", event => {
   if (link?.getAttribute("href") === location.hash) event.preventDefault();
   saveScroll();
 });
-function resizeViewport() {
-  // VisualViewport handles Safari's overlay keyboard without covering form actions.
-  document.documentElement.style.setProperty("--visible-viewport-height", `${window.visualViewport?.height ?? window.innerHeight}px`);
-}
-window.visualViewport?.addEventListener("resize", resizeViewport);
-window.addEventListener("resize", resizeViewport);
-resizeViewport();
+mountViewport(shell);
 window.setInterval(updateDate, 60_000);
 updateDate();
 renderRoute();
