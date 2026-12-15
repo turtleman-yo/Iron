@@ -84,7 +84,7 @@ test("manifest, иконки и метатеги iOS готовы к /iron/", as
   assert.equal(apple.readUInt32BE(20), 180);
   const html = await read("index.html");
   assert.match(html, /name="apple-mobile-web-app-capable" content="yes"/);
-  assert.match(html, /name="apple-mobile-web-app-status-bar-style" content="black"/);
+  assert.doesNotMatch(html, /name="apple-mobile-web-app-status-bar-style"/);
   assert.match(html, /name="apple-mobile-web-app-title" content="IRON"/);
   assert.match(html, /viewport-fit=cover/);
   assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\.\/assets\/icons\/apple-touch-icon.png"/);
