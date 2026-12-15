@@ -1,6 +1,6 @@
 /* Screen composition only. Shared controls/cards are loaded from the canonical component sheet in Shadow DOM. */
 :host{display:block;color:var(--color-text-primary);background:var(--color-background-canvas);font:var(--font-weight-regular) var(--font-size-body)/var(--line-height-body) var(--font-interface);font-synthesis:none;border-radius:var(--radius-card)}
-.library{padding:var(--space-card);gap:var(--space-xl)}
+.library{padding:0;gap:var(--space-xl)}
 h1{font-size:var(--font-size-title);line-height:var(--line-height-title);letter-spacing:-.04em}
 h1,h2{overflow-wrap:anywhere}
 h3{font-size:var(--font-size-body);line-height:var(--line-height-body)}
@@ -18,7 +18,7 @@ textarea{min-height:104px;resize:vertical}
 .status{min-height:var(--line-height-body)}
 .optional summary{display:flex;align-items:center;min-height:var(--size-touch-target);cursor:pointer;font-weight:var(--font-weight-semibold)}
 .optional[open] summary{margin-bottom:var(--space-lg)}
-.form-actions{display:flex;gap:var(--space-sm);flex-wrap:wrap;padding-bottom:env(safe-area-inset-bottom)}
+.form-actions{display:flex;gap:var(--space-sm);flex-wrap:wrap}
 .form-actions>*{flex:1}
 .detail-fields{display:grid;gap:var(--space-lg);margin:0}
 .detail-fields dt{color:var(--color-text-secondary);margin-bottom:var(--space-xs)}

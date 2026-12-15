@@ -52,7 +52,7 @@ export function analyticsMarkup(stats, period) {
       ${metric("Дни с подходами", stats.activeDays, stats.count === 0 ? "Нет завершённых занятий" : `Из ${stats.elapsedDays} прошедших дней`, "days")}
       ${metric("Суммарное время", `<span aria-label="${formatDuration(stats.durationSeconds)}">${formatDurationClock(stats.durationSeconds)}</span>`, "Ч:мин:сек · включая перерывы", "duration")}
     </dl>
-    ${stats.count === 0 ? `<section class="empty-state analytics-empty"><h2>Нет завершённых занятий за период</h2><p>Выберите другой период или вернитесь к тренировкам.</p><a class="primary-link" href="#/">К тренировкам</a></section>` : `
+    ${stats.count === 0 ? `<section class="empty-state analytics-empty"><h2>Нет завершённых занятий за период</h2><p>Выберите другой период или вернитесь к тренировкам.</p><a class="primary-link" href="#/workouts">К тренировкам</a></section>` : `
       <section class="analytics-panel" aria-labelledby="assignments-title"><h2 id="assignments-title">Выполнение назначений</h2>
         <dl class="analytics-breakdown"><div><dt>Полностью</dt><dd data-stat="full">${stats.full}</dd></div>
           <div><dt>Неполностью</dt><dd data-stat="partial">${stats.partial}</dd></div>

@@ -4,7 +4,6 @@ import { loadCustomExercises, addCustomExercise, editCustomExercise, setExercise
 import { escapeHtml as esc } from "./format.js";
 
 const asset = (path) => new URL(`../../${path}`, import.meta.url).href;
-let theme = "dark";
 let styleRequest;
 const label = (map, key) => map[key] ?? "Не указано";
 const options = (map, value, empty = "Выберите") => `<option value="">${empty}</option>` + Object.entries(map).map(([v, name]) => `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(name)}</option>`).join("");
@@ -24,7 +23,7 @@ function collectionStyles() {
   }).then((s) => s.replaceAll(":root", ":host").replaceAll('[data-theme="light"]', ':host([data-theme="light"])').replaceAll('[data-text-size="16"]', ':host([data-text-size="16"])')).catch((e) => { styleRequest = null; throw e; });
   return styleRequest;
 }
-export function mountExerciseLibrary(container, hash, { moveFocus = false } = {}) {
+export function mountExerciseLibrary(container, hash, { moveFocus = false, theme = "dark" } = {}) {
   const host = document.createElement("section");
   host.setAttribute("aria-label", "Библиотека упражнений");
   host.dataset.theme = theme;
@@ -42,8 +41,8 @@ export function mountExerciseLibrary(container, hash, { moveFocus = false } = {}
   if (["dark", "light"].includes(state.params.get("theme"))) theme = state.params.get("theme");
   host.dataset.theme = theme;
   const $ = (s) => root.querySelector(s);
-  const focusHeading = () => { if (moveFocus) { $("h1")?.focus({ preventScroll: true }); window.scrollTo(0, 0); } };
-  const header = (title) => `<a class="back" href="#/">← На главный экран</a><div class="library-top"><div class="title-row"><img src="${asset("design-system/assets/brand/icon.svg")}" alt=""><span class="eyebrow">Библиотека IRON</span></div><div class="segments theme-switch theme-control" role="group" aria-label="Оформление библиотеки"><button class="segment" data-theme="dark" aria-pressed="${theme === "dark"}">Тёмная</button><button class="segment" data-theme="light" aria-pressed="${theme === "light"}">Светлая</button></div></div><h1 tabindex="-1">${title}</h1>`;
+  const focusHeading = () => { if (moveFocus) { $("h1")?.focus({ preventScroll: true }); document.querySelector("#shell-content").scrollTop = 0; } };
+  const header = (title) => `<a class="back" href="#/workouts">← Тренировки</a><h1 tabindex="-1">${title}</h1>`;
   function read() {
     readError = false;
     try { entries = catalogEntries(builtins, loadCustomExercises()); }
@@ -62,13 +61,15 @@ export function mountExerciseLibrary(container, hash, { moveFocus = false } = {}
   }
   function saveFilters() {
     const p = new URLSearchParams();
-    if (theme === "light") p.set("theme", theme);
+    p.set("theme", theme);
     if (state.query) p.set("q", state.query);
     if (state.category !== "all") p.set("category", state.category);
     if (state.view !== "all") p.set("view", state.view);
-    history.replaceState(null, "", "#/exercises" + (p.size ? "?" + p : ""));
+    history.replaceState(history.state, "", "#/exercises" + (p.size ? "?" + p : ""));
     for (const b of root.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
+    state.params = p;
     drawList();
+    syncThemeLinks();
   }
   function list() {
     area.innerHTML = `${header("Упражнения")}<p class="muted">Встроенные и ваши упражнения. Создание тренировок появится в Builder.</p><a class="button" href="#/exercises/new" ${readError ? 'aria-disabled="true" tabindex="-1"' : ""}>Создать упражнение</a><p id="catalog-message" class="notice danger" role="status" hidden></p>${readError ? '<div class="notice danger" role="alert"><strong>Пользовательский каталог недоступен</strong><p>Данные не изменены. Встроенные упражнения доступны для просмотра.</p><button class="button secondary compact" data-retry>Повторить чтение</button></div>' : ""}<div class="filters"><label class="field">Поиск по названию<input class="input" id="exercise-search" type="search" value="${esc(state.query)}" maxlength="160" placeholder="Найти упражнение"></label><label class="field">Категория<select class="select" id="category-filter"><option value="all">Все категории</option>${Object.entries(CATEGORIES).map(([v,n])=>`<option value="${v}" ${v === state.category ? "selected" : ""}>${n}</option>`).join("")}<option value="unknown" ${state.category === "unknown" ? "selected" : ""}>Не указана</option></select></label></div><div class="segments" role="group" aria-label="Состав библиотеки">${[["all","Все"],["custom","Мои"],["archive","Архив"]].map(([v,n])=>`<button class="segment" data-view="${v}" aria-pressed="${state.view === v}">${n}</button>`).join("")}</div><p id="result-count" class="caption" role="status" aria-live="polite"></p><div id="exercise-results"></div>`;
@@ -93,7 +94,8 @@ export function mountExerciseLibrary(container, hash, { moveFocus = false } = {}
       data.unilateral=data.unilateral === "" ? null : data.unilateral === "true";
       try {
         const saved=entry ? editCustomExercise(entry.id,entry.version,data) : addCustomExercise(data);
-        location.hash=`#/exercises/${encodeURIComponent(saved.id)}${theme === "light" ? "?theme=light" : ""}`;
+        const params = new URLSearchParams(state.params); params.set("theme",theme);
+        location.hash=`#/exercises/${encodeURIComponent(saved.id)}?${params}`;
       } catch(error) { alert(message(error)); $("#catalog-message").focus(); }
     });
   }
@@ -118,17 +120,18 @@ export function mountExerciseLibrary(container, hash, { moveFocus = false } = {}
     focusHeading();
   }
   function syncThemeLinks() {
-    for (const a of root.querySelectorAll('a[href^="#/exercises"]')) {
+    for (const a of root.querySelectorAll('a[href^="#/"]')) {
       const [path, query] = a.getAttribute("href").split("?");
       const p = new URLSearchParams(query);
-      if (theme === "light") p.set("theme", "light"); else p.delete("theme");
+      p.set("theme", theme);
+      for (const key of (path.startsWith("#/exercises") ? ["q", "category", "view"] : [])) if (!p.has(key) && state.params.has(key)) p.set(key, state.params.get(key));
       a.setAttribute("href", path + (p.size ? "?" + p : ""));
     }
   }
   root.addEventListener("click",event=>{
     const button=event.target.closest("button,a");if(!button)return;
     if(button.getAttribute("aria-disabled")==="true"){event.preventDefault();return;}
-    if(button.dataset.theme){theme=button.dataset.theme;host.dataset.theme=theme;root.querySelectorAll("[data-theme]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.theme===theme)));const params=new URLSearchParams(location.hash.split("?")[1]);if(theme==="light")params.set("theme",theme);else params.delete("theme");history.replaceState(null,"",location.hash.split("?")[0]+(params.size?"?"+params:""));syncThemeLinks();return;}
+
     if(button.hasAttribute("data-view")){state.view=button.dataset.view;saveFilters();return;}
     if(button.hasAttribute("data-retry")){render();return;}
     if(button.dataset.archive){
@@ -148,5 +151,18 @@ export function mountExerciseLibrary(container, hash, { moveFocus = false } = {}
     await Promise.all(sheets);if(!alive||!host.isConnected)return;
     render();host.dataset.ready="true";
   }).catch(()=>{if(alive&&host.isConnected)area.innerHTML='<a href="#/">На главный экран</a><h1>Библиотека недоступна</h1><p role="alert">Не удалось открыть интерфейс. Попробуйте перезагрузить страницу.</p>';});
-  return {ready,host,destroy(){alive=false;},refresh(){if(host.dataset.ready&&state.path==="#/exercises"){state=routeState(location.hash);read();render();}}};
+  return {
+    ready, host,
+    destroy() { alive = false; },
+    setTheme(value) { theme = value; host.dataset.theme = value; if (host.dataset.ready) syncThemeLinks(); },
+    refresh() {
+      if (host.dataset.ready && state.path === "#/exercises") {
+        state = routeState(location.hash);
+        $("#exercise-search").value = state.query;
+        $("#category-filter").value = state.category;
+        for (const button of root.querySelectorAll("[data-view]")) button.setAttribute("aria-pressed", String(button.dataset.view === state.view));
+        read(); drawList(); syncThemeLinks();
+      }
+    },
+  };
 }

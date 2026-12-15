@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,31 +8,35 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="IRON">
     <meta name="description" content="Тренировки, мобильность и восстановление.">
-    <title>IRON — восстановление</title>
+    <title>IRON — тренировки</title>
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
     <link rel="alternate icon" type="image/x-icon" href="./assets/icons/favicon.ico">
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="./design-system/tokens/index.css">
+    <link rel="stylesheet" href="./design-system/components/index.css">
     <link rel="stylesheet" href="./styles/main.css">
-    <link rel="stylesheet" href="./design-system/tokens/fonts.css">
     <script type="module" src="./src/app.js"></script>
   </head>
   <body>
-    <div class="app-shell">
+    <div class="iron-shell">
       <header class="app-header">
         <a class="brand" href="#/" aria-label="IRON — главный экран">
           <img class="brand-logo" src="./assets/icons/logo-horizontal.svg" width="135" height="50" alt="">
         </a>
         <span class="brand-caption">Движение каждый день</span>
       </header>
-      <p class="today"><time id="current-date"></time></p>
-      <p id="storage-error" class="notice" role="alert" hidden></p>
-      <main id="app"></main>
+      <div class="shell-content" id="shell-content">
+        <p class="today"><time id="current-date"></time></p>
+        <p id="storage-error" class="notice danger" role="alert" hidden></p>
+        <main id="app"></main>
       <noscript><p class="notice">Для просмотра блоков включите JavaScript.</p></noscript>
       <footer class="app-footer">
         <span class="status-dot" aria-hidden="true"></span>
         <p id="offline-status" role="status">Подготовка офлайн-режима…</p>
       </footer>
+      </div>
+      <nav id="bottom-navigation" aria-label="Основные разделы"></nav>
     </div>
   </body>
 </html>

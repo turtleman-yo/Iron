@@ -16,8 +16,10 @@ async function workerHarness() {
   const sentinel = { source: "offline-cache" };
   let name;
   let shell;
+  let requestCacheModes;
   const context = {
     URL,
+    Request,
     self: {
       location: { href: new URL("service-worker.js", base).href },
       addEventListener: (type, handler) => handlers.set(type, handler),
@@ -27,7 +29,10 @@ async function workerHarness() {
       open: async (key) => {
         name = key;
         return {
-          addAll: async (paths) => { shell = Array.from(paths); },
+          addAll: async (requests) => {
+            requestCacheModes = Array.from(requests, request => request.cache);
+            shell = Array.from(requests, request => './' + request.url.slice(base.href.length));
+          },
           match: async (key) => { hits.push(key); return sentinel; },
         };
       },
@@ -40,7 +45,7 @@ async function workerHarness() {
   let install;
   handlers.get("install")({ waitUntil: (promise) => { install = promise; } });
   await install;
-  return { handlers, context, deleted, hits, network, sentinel, shell, name };
+  return { handlers, context, deleted, hits, network, sentinel, shell, name, requestCacheModes };
 }
 
 test("GitHub Pages: .nojekyll пустой, HTML и ES Modules используют пути внутри /iron/", async () => {
@@ -52,7 +57,7 @@ test("GitHub Pages: .nojekyll пустой, HTML и ES Modules использу�
     assert.ok(new URL(path, base).href.startsWith(base.href));
     await stat(new URL(path, root));
   }
-  const modules = ["src/app.js", "src/domain/session.js", "src/domain/progress.js", "src/domain/history.js", "src/domain/analytics.js", "src/ui/analytics.js", "src/ui/routes.js", "src/ui/history.js", "src/ui/format.js", "src/storage/session-store.js", "src/data/exercises.js", "src/data/recovery-program.js"];
+  const modules = ["design-system/components/bottom-navigation.js", "src/app.js", "src/domain/session.js", "src/domain/progress.js", "src/domain/history.js", "src/domain/analytics.js", "src/ui/analytics.js", "src/ui/routes.js", "src/ui/history.js", "src/ui/format.js", "src/storage/session-store.js", "src/data/exercises.js", "src/data/recovery-program.js"];
   for (const module of modules) for (const [, path] of (await read(module)).matchAll(/\bfrom\s+["']([^"']+)["']/g)) {
     assert.ok(path.startsWith("."), `External module: ${path}`);
     const url = new URL(path, new URL(module, base));
@@ -88,6 +93,7 @@ test("manifest, иконки и метатеги iOS готовы к /iron/", as
 
 test("Service Worker устанавливает все ресурсы оболочки в пределах /iron/", async () => {
   const worker = await workerHarness();
+  assert.ok(worker.requestCacheModes.every(mode => mode === 'reload'), 'Installation must bypass stale HTTP resources');
   assert.equal(new Set(worker.shell).size, worker.shell.length);
   const html = await read("index.html");
   const manifest = JSON.parse(await read("manifest.webmanifest"));
@@ -101,7 +107,7 @@ test("Service Worker устанавливает все ресурсы оболо
     assert.ok(new URL(path, base).href.startsWith(base.href));
     await stat(new URL(path, root));
   }
-  for (const path of ["./src/app.js", "./src/data/exercises.js", "./src/data/recovery-program.js", "./src/domain/session.js", "./src/domain/progress.js", "./src/domain/history.js", "./src/domain/analytics.js", "./src/ui/analytics.js", "./src/ui/routes.js", "./src/ui/history.js", "./src/ui/format.js", "./src/storage/session-store.js", "./manifest.webmanifest"]) {
+  for (const path of ["./design-system/components/bottom-navigation.js", "./design-system/tokens/index.css", "./src/app.js", "./src/data/exercises.js", "./src/data/recovery-program.js", "./src/domain/session.js", "./src/domain/progress.js", "./src/domain/history.js", "./src/domain/analytics.js", "./src/ui/analytics.js", "./src/ui/routes.js", "./src/ui/history.js", "./src/ui/format.js", "./src/storage/session-store.js", "./manifest.webmanifest"]) {
     assert.ok(worker.shell.includes(path));
   }
   assert.match(await read("src/app.js"), /serviceWorker\.register\("\.\/service-worker\.js"\)/);
