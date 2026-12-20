@@ -1,0 +1,15 @@
+{
+  "system": "IRON Cut v0.3 / Soft Cut Kettlebell",
+  "viewBox": "0 0 24 24",
+  "navigationCssSize": 28,
+  "sha256": {
+    "home-inactive.svg": "901ee7638fcd9fa7a53d1df46a761973f6988ad2b48963d5a1d65a4364cc4666",
+    "home-active.svg": "1f488221bebfdc3aec6d68bd83e43a2a11021781e1ea114a7cd4c939a4b7063a",
+    "workouts-inactive.svg": "2ea2579df381a5ed49b1cff86f17dbe22f90775d314e3dcd8b065c0b90b678a1",
+    "workouts-active.svg": "0512d9c3edc643b7d05463c2bba637584ef0428689bca1ca024dd31c89357349",
+    "progress-inactive.svg": "e96e43cef3a109f63b4a49fdfdc4359bf6c685b36e1b0e9b3b52c72bad340328",
+    "progress-active.svg": "04750d2b788274d36c2aae8695648e2e4216f3090d58be5f1d52c20464830a6e",
+    "settings-inactive.svg": "4c58da55788f4045ae8a30816f390b275bd798ed7e02f20f9f9f78e67f04a608",
+    "settings-active.svg": "bfa9fb361b040376640bffe28bdb9778afa8bb3879d47d872085ceaf0c2f155e"
+  }
+}

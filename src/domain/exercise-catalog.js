@@ -1,3 +1,5 @@
+import { createId } from './id.js';
+
 // Exercise definitions, independent from prescriptions and workout results.
 export const CATEGORIES = Object.freeze({ strength: "Силовое", mobility: "Мобильность", cardio: "Кардио", balance: "Баланс", other: "Другое" });
 export const MODES = Object.freeze({ reps: "Повторения", duration: "Длительность", weight_reps: "Вес + повторения", distance_duration: "Дистанция + длительность" });
@@ -33,7 +35,7 @@ export function normalizeExercise(input) {
     equipment: tags(input.equipment, "Оборудование"), unilateral: input.unilateral ?? null,
     technique: optionalText(input.technique, "Техника"), notes: optionalText(input.notes, "Заметки") };
 }
-export function createCustomExercise(input, id = globalThis.crypto.randomUUID()) {
+export function createCustomExercise(input, id = createId()) {
   if (typeof id !== "string" || !uuid.test(id)) throw new CatalogError("Не удалось создать идентификатор упражнения.");
   return { ...normalizeExercise(input), id, origin: "custom", version: 1, archived: false };
 }

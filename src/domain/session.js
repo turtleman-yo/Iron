@@ -1,10 +1,12 @@
+import { createId } from './id.js';
+
 // Снимок назначений независим от шаблона программы.
 export function createSession(program, catalog) {
   const exercisesById = new Map(catalog.map((exercise) => [exercise.id, exercise]));
 
   return {
     schemaVersion: 1,
-    id: globalThis.crypto.randomUUID(),
+    id: createId(),
     programId: program.id,
     programVersion: program.version,
     programName: program.name,

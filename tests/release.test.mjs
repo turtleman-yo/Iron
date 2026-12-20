@@ -57,7 +57,7 @@ test("GitHub Pages: .nojekyll пустой, HTML и ES Modules использу�
     assert.ok(new URL(path, base).href.startsWith(base.href));
     await stat(new URL(path, root));
   }
-  const modules = ["src/ui/viewport.js", "design-system/components/bottom-navigation.js", "src/app.js", "src/domain/session.js", "src/domain/progress.js", "src/domain/history.js", "src/domain/analytics.js", "src/ui/analytics.js", "src/ui/routes.js", "src/ui/history.js", "src/ui/format.js", "src/storage/session-store.js", "src/data/exercises.js", "src/data/recovery-program.js"];
+  const modules = ["src/domain/id.js", "src/ui/home.js", "src/ui/shell-geometry.js", "design-system/components/navigation-icons.js", "src/ui/viewport.js", "design-system/components/bottom-navigation.js", "src/app.js", "src/domain/session.js", "src/domain/progress.js", "src/domain/history.js", "src/domain/analytics.js", "src/ui/analytics.js", "src/ui/routes.js", "src/ui/history.js", "src/ui/format.js", "src/storage/session-store.js", "src/data/exercises.js", "src/data/recovery-program.js"];
   for (const module of modules) for (const [, path] of (await read(module)).matchAll(/\bfrom\s+["']([^"']+)["']/g)) {
     assert.ok(path.startsWith("."), `External module: ${path}`);
     const url = new URL(path, new URL(module, base));

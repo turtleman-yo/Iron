@@ -18,3 +18,10 @@ export function formatDuration(seconds) {
 export function formatDurationClock(seconds) {
   return `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
+
+export function formatDurationShort(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '—';
+  const minutes = Math.floor(seconds / 60), hours = Math.floor(minutes / 60);
+  if (!minutes) return 'Меньше минуты';
+  return hours ? `${hours} ч ${String(minutes % 60).padStart(2, '0')} мин` : `${minutes} мин`;
+}
