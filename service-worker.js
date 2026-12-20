@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "iron-pwa-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v17`;
+const CACHE_NAME = `${CACHE_PREFIX}v18`;
 const APP_SHELL = [
   "./src/domain/id.js",
   "./src/ui/home.js",
