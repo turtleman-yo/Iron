@@ -1,3 +1,5 @@
+import { homeMarkup, updateHomeElapsed } from './ui/home.js';
+import { mountShellGeometry } from './ui/shell-geometry.js';
 import { exercises } from "./data/exercises.js";
 import { recoveryProgram } from "./data/recovery-program.js";
 import { getBlockProgress, getSessionSummary } from "./domain/progress.js";
@@ -138,22 +140,16 @@ function renderRecovery(sessions) {
 function renderHome(sessions) {
   document.title = "Главная — IRON";
   const current = sessions?.find(session => session.status === "in_progress");
-  const summary = current ? getSessionSummary(current) : null;
   const nextBlock = current?.blocks.find(block => block.exercises.some(exercise => exercise.sets.some(set => set.status === "pending")))
     ?? current?.blocks.find(block => block.exercises.length);
   const canResume = current?.programId === recoveryProgram.id;
   const resumeHref = canResume && nextBlock ? `#/recovery/${encodeURIComponent(nextBlock.id)}` : "#/workouts/recovery";
-  app.innerHTML = `<p class="eyebrow">Тренировки в твоём темпе</p><h1 class="page-title" tabindex="-1">Главная</h1>
-    <div class="shell-stack">${current ? `<section class="card" aria-label="Текущее занятие"><div class="shell-row"><h2>${escapeHtml(current.programName)}</h2><span class="badge active">В процессе</span></div>
-      <p class="settings-copy">Начато ${escapeHtml(formatSessionDate(current.startedAt))}</p>
-      <p>Выполнено <span class="numeric">${summary.completed}</span> из <span class="numeric">${summary.total}</span> подходов</p>
-      <a class="button full" href="${canResume ? resumeHref : "#/workouts"}">${canResume ? "Продолжить занятие" : "К тренировкам"}${arrow}</a></section>`
-    : `<section class="card"><h2>${sessions === null ? "Занятия недоступны" : "С чего начнём?"}</h2><p class="settings-copy">${sessions === null ? "Не удалось прочитать сохранённые занятия. Данные не изменены." : "Выбери программу, когда будешь готов к занятию."}</p><a class="button full" href="#/workouts">Выбрать тренировку${arrow}</a></section>`}</div>`;
+  app.innerHTML = homeMarkup(sessions, { canResume, resumeHref: canResume ? resumeHref : '#/workouts' });
 }
 
 function renderWorkouts() {
   document.title = "Тренировки — IRON";
-  app.innerHTML = `<p class="eyebrow">Программы и упражнения</p><h1 class="page-title" tabindex="-1">Тренировки</h1>
+  app.innerHTML = `<h1 class="page-title" tabindex="-1">Тренировки</h1>
     <div class="shell-stack"><a class="card" href="#/workouts/recovery"><div class="shell-row"><strong>Recovery</strong>${arrow}</div><p class="settings-copy">Мобильность и восстановление</p><p class="caption"><span class="numeric">${recoveryProgram.blocks.reduce((n,b)=>n+b.exercises.length,0)}</span> упражнений · <span class="numeric">${recoveryProgram.blocks.reduce((n,b)=>n+totalSets(b),0)}</span> подхода</p></a>
     <a class="card" href="#/exercises"><div class="shell-row"><span><strong>Библиотека упражнений</strong><small>Встроенные и пользовательские</small></span>${arrow}</div></a></div>`;
 }
@@ -164,8 +160,8 @@ function progressNavigation(active) {
 
 function renderSettings() {
   document.title = "Настройки — IRON";
-  app.innerHTML = `<p class="eyebrow">IRON</p><h1 class="page-title" tabindex="-1">Настройки</h1><div class="shell-stack">
-    <section class="card"><h2>Оформление</h2><div class="segments" role="group" aria-label="Цветовая тема"><button type="button" class="segment" data-shell-theme="dark" aria-pressed="${theme === "dark"}">Тёмная</button><button type="button" class="segment" data-shell-theme="light" aria-pressed="${theme === "light"}">Светлая</button></div><p class="caption">Тема сохраняется в текущей ссылке. Новый запуск с главного экрана начинается с тёмной темы.</p></section>
+  app.innerHTML = `<h1 class="page-title" tabindex="-1">Настройки</h1><div class="shell-stack">
+    <section class="card"><h2>Оформление</h2><div class="segments" role="group" aria-label="Цветовая тема"><button type="button" class="segment" data-shell-theme="dark" aria-pressed="${theme === "dark"}">Тёмная</button><button type="button" class="segment" data-shell-theme="light" aria-pressed="${theme === "light"}">Светлая</button></div><details class="settings-details"><summary>Как сохраняется тема</summary><p class="caption">Тема сохраняется в текущей ссылке. Новый запуск с главного экрана начинается с тёмной темы.</p></details></section>
     <section class="card"><h2>Данные на устройстве</h2><p class="settings-copy">Занятия и пользовательские упражнения хранятся локально в этом браузере. Облачная синхронизация не подключена.</p></section>
     <section class="card"><h2>Офлайн</h2><p id="settings-offline" class="settings-copy" role="status">${escapeHtml(offlineMessage)}</p></section></div>`;
 }
@@ -267,7 +263,7 @@ function renderBlock(block) {
 function renderHistory(sessions) {
   document.title = "История тренировок — IRON";
   const completed = sessions === null ? null : getCompletedSessions(sessions);
-  app.innerHTML = `<p class="eyebrow">Твои результаты</p>
+  app.innerHTML = `
     <h1 class="page-title" tabindex="-1">Прогресс</h1>${progressNavigation("history")}<h2 class="list-heading">История тренировок</h2>
     ${completed === null ? `<section class="empty-state"><h2>История недоступна</h2>
       <p>Не удалось прочитать сохранённые занятия. Попробуйте открыть историю позже. Данные не изменены.</p>
@@ -275,8 +271,8 @@ function renderHistory(sessions) {
       : completed.length === 0 ? `<section class="empty-state"><h2>Пока нет завершённых тренировок</h2>
         <p>После завершения занятия здесь появятся его результаты. Текущее занятие можно продолжить на главном экране.</p>
         <a class="primary-link" href="#/workouts">К тренировкам</a></section>`
-        : `<p class="page-description">Завершённые занятия — от новых к старым.</p>
-          <ol class="block-list history-list">${completed.map((session) => historyCardMarkup(session)).join("")}</ol>`}`;
+        : `<p class="history-time-note">По дате начала · время включает перерывы</p>
+          <ol class="block-list history-list">${completed.map((session) => historyCardMarkup(session, {}, { compact: true })).join("")}</ol>`}`;
 }
 
 function renderAnalytics(sessions, period) {
@@ -466,7 +462,9 @@ function updateDate() {
   const now = new Date();
   const time = document.querySelector("#current-date");
   time.dateTime = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  time.textContent = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(now);
+  time.textContent = `${new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(now)} · ${new Intl.DateTimeFormat('ru-RU', { weekday: 'short' }).format(now)}`;
+  time.setAttribute('aria-label', new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now));
+  updateHomeElapsed(app, now);
 }
 
 function setOfflineMessage(message) {
@@ -521,6 +519,7 @@ document.addEventListener("click", event => {
   saveScroll();
 });
 mountViewport(shell);
+mountShellGeometry(shell);
 window.setInterval(updateDate, 60_000);
 updateDate();
 renderRoute();

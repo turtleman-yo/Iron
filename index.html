@@ -19,14 +19,13 @@
   </head>
   <body>
     <div class="iron-shell">
-      <header class="app-header">
+      <header class="app-header glass-panel">
         <a class="brand" href="#/" aria-label="IRON — главный экран">
           <img class="brand-logo" src="./assets/icons/logo-horizontal.svg" width="135" height="50" alt="">
         </a>
-        <span class="brand-caption">Движение каждый день</span>
+        <p class="today"><time id="current-date"></time></p>
       </header>
       <div class="shell-content" id="shell-content">
-        <p class="today"><time id="current-date"></time></p>
         <p id="storage-error" class="notice danger" role="alert" hidden></p>
         <main id="app"></main>
       <noscript><p class="notice">Для просмотра блоков включите JavaScript.</p></noscript>
