@@ -2,6 +2,7 @@ import { exercises as builtins } from "../data/exercises.js";
 import { CATEGORIES, MODES, MODE_UNITS, UNIT_LABELS, catalogEntries, filterExercises, CatalogError } from "../domain/exercise-catalog.js";
 import { loadCustomExercises, addCustomExercise, editCustomExercise, setExerciseArchived } from "../storage/exercise-catalog-store.js";
 import { escapeHtml as esc } from "./format.js";
+import { historyState } from "./history-state.js";
 
 const asset = (path) => new URL(`../../${path}`, import.meta.url).href;
 let styleRequest;
@@ -65,7 +66,7 @@ export function mountExerciseLibrary(container, hash, { moveFocus = false, theme
     if (state.query) p.set("q", state.query);
     if (state.category !== "all") p.set("category", state.category);
     if (state.view !== "all") p.set("view", state.view);
-    history.replaceState(history.state, "", "#/exercises" + (p.size ? "?" + p : ""));
+    historyState.replaceUrl("#/exercises" + (p.size ? "?" + p : ""));
     for (const b of root.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
     state.params = p;
     drawList();

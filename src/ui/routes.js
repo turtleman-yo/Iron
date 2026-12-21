@@ -21,6 +21,14 @@ export function withTheme(href, theme) {
   return `${path}?${params}`;
 }
 
+export const workoutHref = id => `#/workouts/${encodeURIComponent(id)}`;
+export const sessionBlockHref = (sessionId, blockId) => `#/session/${encodeURIComponent(sessionId)}/block/${encodeURIComponent(blockId)}`;
+export function resumeSessionHref(session) {
+  const next = session.blocks.find(block => block.exercises.some(item => item.sets.some(set => set.status === 'pending')))
+    ?? session.blocks.find(block => block.exercises.length);
+  return next ? sessionBlockHref(session.id, next.id) : workoutHref(session.templateId ?? session.programId);
+}
+
 export function parseAppRoute(hash = '') {
   const [rawPath, query = ''] = hash.split('?');
   const path = rawPath || '#/';
@@ -28,7 +36,16 @@ export function parseAppRoute(hash = '') {
   const base = { path, params, period: normalizePeriod(params.get('period')), theme: params.get('theme') };
   const routes = { '#/': ['home','home'], '#/workouts': ['workouts','workouts'], '#/workouts/recovery': ['recovery','workouts'], '#/progress': ['progress','progress'], '#/history': ['history','progress'], '#/analytics': ['analytics','progress'], '#/settings': ['settings','settings'] };
   if (routes[path]) return { ...base, name: routes[path][0], section: routes[path][1] };
+  const sessionBlock = path.match(/^#\/session\/([^/]+)\/block\/([^/]+)$/);
+  if (sessionBlock) {
+    try {
+      const [id, blockId] = sessionBlock.slice(1).map(decodeURIComponent);
+      if ([id, blockId].some(value => !value || value.includes('/') || /[\u0000-\u001f]/.test(value))) throw new Error('Invalid ID');
+      return { ...base, name: 'session-block', section: 'workouts', id, blockId };
+    } catch { return { ...base, name: 'not-found', section: null }; }
+  }
   for (const [pattern, name, section] of [
+    [/^#\/workouts\/([^/]+)$/, 'workout', 'workouts'],
     [/^#\/recovery\/([^/]+)$/, 'block', 'workouts'],
     [/^#\/session\/([^/]+)\/summary$/, 'result', 'progress'],
     [/^#\/exercises(?:\/(new|[^/]+)(?:\/edit)?)?$/, 'library', 'workouts'],

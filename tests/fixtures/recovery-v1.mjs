@@ -1,4 +1,4 @@
-import { createSession } from "../../src/domain/session.js";
+
 
 // Стабильный каталог: нагрузка хранится в шаблоне программы.
 export const legacyExercises = [
@@ -49,11 +49,16 @@ export const legacyProgram = {
 
 // Точная форма снимка этапа 4: дополнительных полей в нём ещё не было.
 export function createLegacySession() {
-  const session = createSession(legacyProgram, legacyExercises);
-  for (const block of session.blocks) for (const exercise of block.exercises) {
-    delete exercise.perSide;
-    delete exercise.technique;
-    delete exercise.warning;
-  }
+  // Frozen historical writer: never create a legacy fixture with today's constructor.
+  const session = { schemaVersion: 1, id: crypto.randomUUID(), programId: legacyProgram.id,
+    programVersion: 1, programName: legacyProgram.name, startedAt: new Date().toISOString(), completedAt: null, status: 'in_progress',
+    blocks: legacyProgram.blocks.map(block => ({ id: block.id, name: block.name, exercises: block.exercises.map(item => ({
+      exerciseId: item.exerciseId, name: legacyExercises.find(e => e.id === item.exerciseId).name,
+      status: 'pending', skippedAt: null, skipReason: null,
+      sets: Array.from({ length: item.sets }, (_, n) => ({ id: `${item.exerciseId}-set-${n+1}`, number: n+1,
+        plannedReps: item.reps, plannedDurationSeconds: item.durationSeconds, actualReps: null, actualDurationSeconds: null,
+        status: 'pending', completedAt: null })),
+    })) })),
+  };
   return session;
 }

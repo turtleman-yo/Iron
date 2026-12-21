@@ -7,7 +7,7 @@ export function getBlockProgress(block, session = null) {
 
   for (const prescription of block.exercises) {
     total += prescription.sets;
-    const savedExercise = savedBlock?.exercises.find((item) => item.exerciseId === prescription.exerciseId);
+    const savedExercise = savedBlock?.exercises.find(item => prescription.itemId ? item.itemId === prescription.itemId : item.exerciseId === prescription.exerciseId);
     const sets = savedExercise?.sets.slice(0, prescription.sets) ?? [];
     completed += sets.filter((set) => set.status === "completed").length;
     skipped += sets.filter((set) => set.status === "skipped_pain").length;
