@@ -1,5 +1,6 @@
 import { createSession, findActiveSession } from "../domain/session.js";
-import { assertPrescription, WORKOUT_MODEL_VERSION } from '../domain/workout-template.js';
+import { validatePlan } from '../domain/builder.js';
+import { savedPrescription, assertPrescription, WORKOUT_MODEL_VERSION } from '../domain/workout-template.js';
 import { MODES, MODE_UNITS, CATEGORIES } from '../domain/exercise-catalog.js';
 
 export const SESSION_STORAGE_KEY = "iron:workout-sessions:v1";
@@ -72,6 +73,7 @@ function assertSession(session) {
         }
         setIds.push(set.id);
         if (unified) {
+          if (Object.hasOwn(exercise, 'load')) validatePlan(exercise, savedPrescription(exercise, set));
           assertPrescription({ id: set.prescriptionId, reps: set.plannedReps, durationSeconds: set.plannedDurationSeconds,
             weightKg: set.plannedWeightKg, distanceMeters: set.plannedDistanceMeters, restSeconds: set.plannedRestSeconds }, exercise.measurementMode);
           if (!Object.hasOwn(set, 'plannedWeightKg') || !Object.hasOwn(set, 'plannedDistanceMeters') || !Object.hasOwn(set, 'plannedRestSeconds') ||

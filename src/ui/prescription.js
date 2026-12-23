@@ -1,10 +1,16 @@
+import { loads, isTimed } from '../domain/builder.js';
 import { escapeHtml } from './format.js';
 
 export function prescriptionMetrics(set) {
   const parts = [];
+  if (set.type) parts.push(set.type === 'warmup' ? 'Разминка' : 'Рабочий');
+  if (set.range) parts.push(set.range.join('–') + (isTimed(set.measurementMode) ? ' сек' : ' повт.'));
+  if (set.load && set.load !== 'none') parts.push(loads[set.load]);
+  if (set.band) parts.push(set.band);
+  if (set.dumbbells) parts.push('Гантелей: ' + set.dumbbells);
   if (set.reps != null) parts.push(`${set.reps} повт.`);
   if (set.durationSeconds != null) parts.push(`${set.durationSeconds} сек`);
-  if (set.weightKg != null) parts.push(`${set.weightKg} кг`);
+  if (set.weightKg != null) parts.push(`${set.weightKg} кг${set.load === "dumbbell" ? " на гантель" : ""}`);
   if (set.distanceMeters != null) parts.push(`${set.distanceMeters} м`);
   if (set.restSeconds != null) parts.push(`отдых ${set.restSeconds} сек`);
   return parts.join(' · ') || 'Не задано';

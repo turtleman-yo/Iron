@@ -34,7 +34,7 @@ export function parseAppRoute(hash = '') {
   const path = rawPath || '#/';
   const params = new URLSearchParams(query);
   const base = { path, params, period: normalizePeriod(params.get('period')), theme: params.get('theme') };
-  const routes = { '#/': ['home','home'], '#/workouts': ['workouts','workouts'], '#/workouts/recovery': ['recovery','workouts'], '#/progress': ['progress','progress'], '#/history': ['history','progress'], '#/analytics': ['analytics','progress'], '#/settings': ['settings','settings'] };
+  const routes = { '#/builder': ['builder','workouts'], '#/': ['home','home'], '#/workouts': ['workouts','workouts'], '#/workouts/recovery': ['recovery','workouts'], '#/progress': ['progress','progress'], '#/history': ['history','progress'], '#/analytics': ['analytics','progress'], '#/settings': ['settings','settings'] };
   if (routes[path]) return { ...base, name: routes[path][0], section: routes[path][1] };
   const sessionBlock = path.match(/^#\/session\/([^/]+)\/block\/([^/]+)$/);
   if (sessionBlock) {

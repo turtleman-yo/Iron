@@ -1,3 +1,4 @@
+import { createId } from './id.js';
 import { MODES } from './exercise-catalog.js';
 
 export const WORKOUT_MODEL_VERSION = 1;
@@ -48,21 +49,30 @@ export function legacyWorkoutTemplate(program) {
     kind: 'workout-template', schemaVersion: 1, id: program.id, version: program.version, name: program.name, trainingProgramId: null,
     blocks: program.blocks.map(block => ({ id: block.id, name: block.name, items: block.exercises.map(item => {
       if (!Number.isSafeInteger(item.sets) || item.sets < 1) throw new Error('Некорректное число подходов.');
-      return { id: crypto.randomUUID(), exerciseId: item.exerciseId, perSide: item.perSide ?? false,
-        sets: Array.from({ length: item.sets }, () => ({ id: crypto.randomUUID(), reps: item.reps, durationSeconds: item.durationSeconds,
+      return { id: createId(), exerciseId: item.exerciseId, perSide: item.perSide ?? false,
+        sets: Array.from({ length: item.sets }, () => ({ id: createId(), reps: item.reps, durationSeconds: item.durationSeconds,
           weightKg: null, distanceMeters: null, restSeconds: null })) };
     }) })),
   });
 }
 
 // One read-only presentation of canonical templates and stored v1/v2 snapshots.
+export function savedPrescription(item, set) {
+  return { id: set.prescriptionId ?? set.id, reps: set.plannedReps, durationSeconds: set.plannedDurationSeconds,
+    weightKg: set.plannedWeightKg ?? null, distanceMeters: set.plannedDistanceMeters ?? null,
+    restSeconds: set.plannedRestSeconds ?? null,
+    ...(Object.hasOwn(item, 'load') ? { load: item.load, dumbbells: item.dumbbells, measurementMode: item.measurementMode,
+      type: set.plannedType, range: set.plannedRange, band: set.plannedBand } : {}) };
+}
+
 export function workoutBlocks(source) {
   if (!isWorkoutTemplate(source)) return source.blocks.map(block => ({ ...block, exercises: block.exercises.map(item => ({
     itemId: item.itemId, exerciseId: item.exerciseId, sets: item.sets.length, perSide: item.perSide ?? false,
-    prescriptions: item.sets.map(set => ({ id: set.id, reps: set.plannedReps, durationSeconds: set.plannedDurationSeconds,
-      weightKg: set.plannedWeightKg ?? null, distanceMeters: set.plannedDistanceMeters ?? null, restSeconds: set.plannedRestSeconds ?? null })),
+    prescriptions: item.sets.map(set => savedPrescription(item, set)),
   })) }));
   return source.blocks.map(block => ({ id: block.id, name: block.name, exercises: block.items.map(item => ({
-    itemId: item.id, exerciseId: item.exerciseId, sets: item.sets.length, perSide: item.perSide, prescriptions: item.sets,
+    itemId: item.id, exerciseId: item.exerciseId, sets: item.sets.length, perSide: item.perSide, prescriptions: item.load ? item.sets.map(set => ({
+      ...set, load: item.load, dumbbells: item.dumbbells, measurementMode: item.measurementMode,
+    })) : item.sets,
   })) }));
 }

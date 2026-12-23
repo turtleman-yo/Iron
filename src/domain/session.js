@@ -1,9 +1,16 @@
+import { createId } from './id.js';
 import { isWorkoutTemplate, legacyWorkoutTemplate, validateWorkoutTemplate, assertPrescription, WORKOUT_MODEL_VERSION } from './workout-template.js';
+import { validatePlanTemplate } from './builder.js';
 import { validateCustomExercise } from './exercise-catalog.js';
 
 // One constructor for every workout; the stored shape extends the v1 envelope.
 export function createSession(source, catalog) {
   const template = validateWorkoutTemplate(isWorkoutTemplate(source) ? source : legacyWorkoutTemplate(source));
+  const builder = Object.hasOwn(template, 'archived');
+  if (builder) {
+    validatePlanTemplate(template);
+    if (template.archived) throw new Error('Восстановите тренировку из архива.');
+  }
   const exercisesById = new Map();
   for (const exercise of catalog) {
     if (!exercise || typeof exercise.id !== 'string' || !exercise.id || typeof exercise.name !== 'string' || !exercise.name || exercisesById.has(exercise.id)) throw new Error('Некорректный каталог упражнений.');
@@ -12,25 +19,27 @@ export function createSession(source, catalog) {
   }
   return {
     schemaVersion: 1, workoutModelVersion: WORKOUT_MODEL_VERSION,
-    id: crypto.randomUUID(), templateId: template.id, templateVersion: template.version, trainingProgramId: template.trainingProgramId ?? null,
+    id: createId(), templateId: template.id, templateVersion: template.version, trainingProgramId: template.trainingProgramId ?? null,
     // Historical aliases keep History/Analytics and old snapshots compatible.
     programId: template.id, programVersion: template.version, programName: template.name,
     startedAt: new Date().toISOString(), completedAt: null, status: 'in_progress',
     blocks: template.blocks.map(block => ({ id: block.id, name: block.name, exercises: block.items.map(item => {
       const exercise = exercisesById.get(item.exerciseId);
       if (!exercise) throw new Error(`Неизвестное упражнение: ${item.exerciseId}`);
-      const measurementMode = exercise.measurementMode ?? null;
+      const measurementMode = builder ? item.measurementMode : exercise.measurementMode ?? null;
       item.sets.forEach(set => assertPrescription(set, measurementMode));
       return {
         itemId: item.id, exerciseId: exercise.id, name: exercise.name, perSide: item.perSide,
         origin: exercise.origin ?? 'builtin', exerciseVersion: exercise.version ?? null,
-        category: exercise.category ?? null, measurementMode, units: structuredClone(exercise.units ?? null),
+        category: exercise.category ?? null, measurementMode, units: structuredClone(builder ? item.units : exercise.units ?? null),
+        ...(builder ? { load: item.load, dumbbells: item.dumbbells } : {}),
         primaryMuscles: structuredClone(exercise.primaryMuscles ?? null), secondaryMuscles: structuredClone(exercise.secondaryMuscles ?? null),
         equipment: structuredClone(exercise.equipment ?? null), unilateral: exercise.unilateral ?? null,
         technique: structuredClone(exercise.technique ?? null), warning: exercise.warning ?? null, notes: exercise.notes ?? null,
         status: 'pending', skippedAt: null, skipReason: null,
         sets: item.sets.map((set, index) => ({
-          id: crypto.randomUUID(), prescriptionId: set.id, number: index + 1,
+          id: createId(), prescriptionId: set.id, number: index + 1,
+          ...(builder ? { plannedType: set.type, plannedRange: structuredClone(set.range), plannedBand: set.band } : {}),
           plannedReps: set.reps ?? null, plannedDurationSeconds: set.durationSeconds ?? null,
           plannedWeightKg: set.weightKg ?? null, plannedDistanceMeters: set.distanceMeters ?? null, plannedRestSeconds: set.restSeconds ?? null,
           actualReps: null, actualDurationSeconds: null, actualWeightKg: null, actualDistanceMeters: null,

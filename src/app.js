@@ -1,3 +1,7 @@
+import { homeMarkup, updateHomeElapsed } from './ui/home.js';
+import { mountShellGeometry } from './ui/shell-geometry.js';
+import { loadBuilder } from './storage/builder-store.js';
+import { builderCards, bindCards, mountBuilder } from './ui/builder.js';
 import { exercises } from "./data/exercises.js";
 import { recoveryTemplate, workoutTemplates, resolveWorkoutTemplate } from "./data/workout-templates.js";
 import { workoutBlocks } from "./domain/workout-template.js";
@@ -49,14 +53,22 @@ function programBlocks() {
   return workoutBlocks(activeSession ?? currentTemplate ?? recoveryTemplate);
 }
 
+let builderData = null;
+function lookupTemplate(id) {
+  return resolveWorkoutTemplate(id) ?? builderData?.templates.find(t => t.id === id) ?? null;
+}
+
 function readProgress(route) {
+  currentTemplate = null;
+  try { builderData = loadBuilder(); }
+  catch { builderData = null; }
   try {
     const sessions = loadSessions();
-    currentTemplate = resolveWorkoutTemplate(route.name === 'workout' ? route.id : 'recovery');
+    currentTemplate = lookupTemplate(route.name === 'workout' ? route.id : 'recovery');
     activeSession = route.name === 'session-block'
       ? sessions.find(session => session.id === route.id && session.status === 'in_progress') ?? null
       : findActiveSession(sessions, currentTemplate?.id ?? 'recovery');
-    if (activeSession && route.name === 'session-block') currentTemplate = resolveWorkoutTemplate(activeSession.templateId ?? activeSession.programId);
+    if (activeSession && route.name === 'session-block') currentTemplate = lookupTemplate(activeSession.templateId ?? activeSession.programId);
     // Проверяем читаемость прогресса до отрисовки, не скрывая повреждение истории.
     programBlocks().forEach((block) => getBlockProgress(block, activeSession));
     progressAvailable = true;
@@ -110,7 +122,20 @@ function renderRecovery(sessions) {
   document.title = `${currentTemplate.id === "recovery" ? "Recovery" : currentTemplate.name} — IRON`;
   const blocks = programBlocks();
   const recovery = currentTemplate.id === "recovery";
-  const title = recovery ? "Recovery" : currentTemplate.name;
+  const title = recovery ? "Recovery" : activeSession?.programName ?? currentTemplate.name;
+  let plan = '';
+  if (!recovery && !activeSession) {
+    try {
+      const entries = catalogEntries(exercises, loadCustomExercises());
+      plan = blocks.flatMap(block => block.exercises).map(item => {
+        const exercise = entries.find(e => e.id === item.exerciseId);
+        return `<li class="card stack"><strong>${escapeHtml(exercise?.name ?? 'Упражнение недоступно')}</strong>
+          ${exercise?.warning ? `<p class="exercise-warning">${escapeHtml(exercise.warning)}</p>` : ''}
+          ${item.perSide ? '<span>На каждую сторону</span>' : ''}
+          ${item.prescriptions.map((set,index) => `<p>${index+1}. ${escapeHtml(prescriptionMetrics(set))}</p>`).join('')}</li>`;
+      }).join('');
+    } catch { plan = '<li class="notice danger">Не удалось прочитать библиотеку упражнений.</li>'; }
+  }
   const count = blocks.reduce((total, block) => total + block.exercises.length, 0);
   const nextBlock = blocks.find((block) => {
     const progress = getBlockProgress(block, activeSession);
@@ -124,10 +149,10 @@ function renderRecovery(sessions) {
         <p class="session-description">Начато ${escapeHtml(formatSessionDate(activeSession.startedAt))}</p>
         <a class="primary-link" href="${nextBlock ? sessionBlockHref(activeSession.id, nextBlock.id) : "#/"}">Продолжить занятие</a>
         ${sessionControls()}` : `<p class="session-heading">${progressAvailable ? recovery ? "Готовы к восстановлению?" : "Готовы к тренировке?" : "Занятие недоступно"}</p>
-        ${startControls(sessions?.some((session) => session.programId === currentTemplate.id && session.status === "completed"))}`}
+        ${currentTemplate.archived ? '<p>Восстановите тренировку из архива для запуска.</p>' : startControls(sessions?.some((session) => session.programId === currentTemplate.id && session.status === "completed"))}`}
     </section>
-    <div class="section-summary"><span>${recovery ? "Блоки восстановления" : "Блоки тренировки"}</span><span>${exerciseCount(count)}</span></div>
-    <ul class="block-list">${blocks.map((block, index) => `<li>
+    <div class="section-summary"><span>${recovery ? "Блоки восстановления" : "План тренировки"}</span><span>${exerciseCount(count)}</span></div>
+    <ul class="block-list">${plan || blocks.map((block, index) => `<li>
       <a class="block-card" href="${activeSession ? sessionBlockHref(activeSession.id, block.id) : recovery ? `#/recovery/${encodeURIComponent(block.id)}` : workoutHref(currentTemplate.id)}" aria-labelledby="title-${escapeHtml(block.id)}">
         <div class="card-top"><span class="block-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>${arrow}</div>
         <h2 class="block-name" id="title-${escapeHtml(block.id)}">${escapeHtml(block.name)}</h2>
@@ -139,20 +164,17 @@ function renderRecovery(sessions) {
 
 function renderHome(sessions) {
   document.title = 'Главная — IRON';
-  const active = sessions?.filter(session => session.status === 'in_progress') ?? [];
-  app.innerHTML = `<p class="eyebrow">Тренировки в твоём темпе</p><h1 class="page-title" tabindex="-1">Главная</h1>
-    <div class="shell-stack">${active.length ? active.map(current => { const summary = getSessionSummary(current); return `<section class="card" aria-label="Текущее занятие"><div class="shell-row"><h2>${escapeHtml(current.programName)}</h2><span class="badge active">В процессе</span></div>
-      <p class="settings-copy">Начато ${escapeHtml(formatSessionDate(current.startedAt))}</p>
-      <p>Выполнено <span class="numeric">${summary.completed}</span> из <span class="numeric">${summary.total}</span> подходов</p>
-      <a class="button full" href="${resumeSessionHref(current)}">Продолжить занятие${arrow}</a></section>`; }).join('')
-    : `<section class="card"><h2>${sessions === null ? 'Занятия недоступны' : 'С чего начнём?'}</h2><p class="settings-copy">${sessions === null ? 'Не удалось прочитать сохранённые занятия. Данные не изменены.' : 'Выбери программу, когда будешь готов к занятию.'}</p><a class="button full" href="#/workouts">Выбрать тренировку${arrow}</a></section>`}</div>`;
+  const current = sessions?.find(session => session.status === 'in_progress');
+  app.innerHTML = homeMarkup(sessions, { resumeHref: current ? resumeSessionHref(current) : undefined });
 }
 
 function renderWorkouts() {
   document.title = 'Тренировки — IRON';
-  app.innerHTML = `<p class="eyebrow">Программы и упражнения</p><h1 class="page-title" tabindex="-1">Тренировки</h1>
-    <div class="shell-stack">${workoutTemplates.map(template => { const blocks = workoutBlocks(template); return `<a class="card" href="${workoutHref(template.id)}"><div class="shell-row"><strong>${escapeHtml(template.id === 'recovery' ? 'Recovery' : template.name)}</strong>${arrow}</div>${template.id === 'recovery' ? '<p class="settings-copy">Мобильность и восстановление</p>' : ''}<p class="caption">${exerciseCount(blocks.reduce((n,b)=>n+b.exercises.length,0))} · ${setCount(blocks.reduce((n,b)=>n+totalSets(b),0))}</p></a>`; }).join('')}
+  app.innerHTML = `<h1 class="page-title" tabindex="-1">Тренировки</h1>
+    <div class="shell-stack">${builderData ? builderCards(builderData) : '<div class="notice danger">Не удалось прочитать шаблоны. Данные не изменены.</div>'}
+    ${workoutTemplates.map(template => { const blocks = workoutBlocks(template); return `<a class="card" href="${workoutHref(template.id)}"><div class="shell-row"><strong>${escapeHtml(template.id === 'recovery' ? 'Recovery' : template.name)}</strong>${arrow}</div>${template.id === 'recovery' ? '<p class="settings-copy">Мобильность и восстановление</p>' : ''}<p class="caption">${exerciseCount(blocks.reduce((n,b)=>n+b.exercises.length,0))} · ${setCount(blocks.reduce((n,b)=>n+totalSets(b),0))}</p></a>`; }).join('')}
     <a class="card" href="#/exercises"><div class="shell-row"><span><strong>Библиотека упражнений</strong><small>Встроенные и пользовательские</small></span>${arrow}</div></a></div>`;
+  if (builderData) bindCards(app.querySelector('#builder-list'),builderData,() => renderRoute({moveFocus:true}));
 }
 
 function progressNavigation(active) {
@@ -161,8 +183,8 @@ function progressNavigation(active) {
 
 function renderSettings() {
   document.title = "Настройки — IRON";
-  app.innerHTML = `<p class="eyebrow">IRON</p><h1 class="page-title" tabindex="-1">Настройки</h1><div class="shell-stack">
-    <section class="card"><h2>Оформление</h2><div class="segments" role="group" aria-label="Цветовая тема"><button type="button" class="segment" data-shell-theme="dark" aria-pressed="${theme === "dark"}">Тёмная</button><button type="button" class="segment" data-shell-theme="light" aria-pressed="${theme === "light"}">Светлая</button></div><p class="caption">Тема сохраняется в текущей ссылке. Новый запуск с главного экрана начинается с тёмной темы.</p></section>
+  app.innerHTML = `<h1 class="page-title" tabindex="-1">Настройки</h1><div class="shell-stack">
+    <section class="card"><h2>Оформление</h2><div class="segments" role="group" aria-label="Цветовая тема"><button type="button" class="segment" data-shell-theme="dark" aria-pressed="${theme === "dark"}">Тёмная</button><button type="button" class="segment" data-shell-theme="light" aria-pressed="${theme === "light"}">Светлая</button></div><details class="settings-details"><summary>Как сохраняется тема</summary><p class="caption">Тема сохраняется в текущей ссылке. Новый запуск с главного экрана начинается с тёмной темы.</p></details></section>
     <section class="card"><h2>Данные на устройстве</h2><p class="settings-copy">Занятия и пользовательские упражнения хранятся локально в этом браузере. Облачная синхронизация не подключена.</p></section>
     <section class="card"><h2>Офлайн</h2><p id="settings-offline" class="settings-copy" role="status">${escapeHtml(offlineMessage)}</p></section></div>`;
 }
@@ -207,7 +229,7 @@ function exerciseMarkup(block, prescription, index) {
     ${assignment.perSide ? '<p class="side-note">Один подход — обе стороны. Отмечайте после выполнения обеих сторон.</p>' : ""}
     ${warning ? `<p class="exercise-warning">${escapeHtml(warning)}</p>` : ""}
     ${status === "completed" ? '<p class="exercise-state">✓ Упражнение выполнено</p>' : skipped ? '<p class="exercise-state is-skipped">Пропущено из-за боли</p>' : ""}
-    <div class="set-list" role="group" aria-label="${escapeHtml(name)} — подходы">
+    <div class="set-list" ${assignment.prescriptions[0]?.type ? 'data-planned-sets' : ''} role="group" aria-label="${escapeHtml(name)} — подходы">
       ${Array.from({ length: count }, (_, setIndex) => {
         const set = saved?.sets[setIndex];
         const completed = set?.status === "completed";
@@ -257,7 +279,7 @@ function renderBlock(block) {
 function renderHistory(sessions) {
   document.title = "История тренировок — IRON";
   const completed = sessions === null ? null : getCompletedSessions(sessions);
-  app.innerHTML = `<p class="eyebrow">Твои результаты</p>
+  app.innerHTML = `
     <h1 class="page-title" tabindex="-1">Прогресс</h1>${progressNavigation("history")}<h2 class="list-heading">История тренировок</h2>
     ${completed === null ? `<section class="empty-state"><h2>История недоступна</h2>
       <p>Не удалось прочитать сохранённые занятия. Попробуйте открыть историю позже. Данные не изменены.</p>
@@ -265,8 +287,8 @@ function renderHistory(sessions) {
       : completed.length === 0 ? `<section class="empty-state"><h2>Пока нет завершённых тренировок</h2>
         <p>После завершения занятия здесь появятся его результаты. Текущее занятие можно продолжить на главном экране.</p>
         <a class="primary-link" href="#/workouts">К тренировкам</a></section>`
-        : `<p class="page-description">Завершённые занятия — от новых к старым.</p>
-          <ol class="block-list history-list">${completed.map((session) => historyCardMarkup(session)).join("")}</ol>`}`;
+        : `<p class="history-time-note">По дате начала · время включает перерывы</p>
+          <ol class="block-list history-list">${completed.map((session) => historyCardMarkup(session, {}, { compact: true })).join("")}</ol>`}`;
 }
 
 function renderAnalytics(sessions, period) {
@@ -345,7 +367,15 @@ function handleSessionAction(event) {
   if (!controls) return;
   try {
     if (button.dataset.action === "start-session") {
-      startOrResumeSession(currentTemplate, catalogEntries(exercises, loadCustomExercises()));
+      if (!resolveWorkoutTemplate(currentTemplate.id)) {
+        const latest = loadBuilder().templates.find(t => t.id === currentTemplate.id);
+        if (!latest || latest.archived || latest.version !== currentTemplate.version) throw new Error('Шаблон изменился. Откройте его заново.');
+      }
+      const started = startOrResumeSession(currentTemplate, catalogEntries(exercises, loadCustomExercises()));
+      if (currentTemplate.id !== 'recovery') {
+        location.hash = withTheme(resumeSessionHref(started),theme);
+        return;
+      }
       renderRoute({ moveFocus: true });
     } else if (button.dataset.action === "request-finish") {
       const session = loadSessions().find((item) => item.id === controls.dataset.sessionId && item.status === "in_progress");
@@ -409,6 +439,7 @@ function renderRoute({ moveFocus = false, preserveForm = false } = {}) {
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--color-background-canvas").trim();
   const restoreScroll = historyState.readScroll(location.hash);
   bottomNav.innerHTML = bottomNavigation(route.section, APP_NAVIGATION.map(item => ({ ...item, href: withTheme(item.href, theme) })));
+  shell.dataset.builder = String(route.name === 'builder');
   bottomNav.hidden = false;
   shell.dataset.training = "false";
   if (route.name === "library") {
@@ -431,12 +462,28 @@ function renderRoute({ moveFocus = false, preserveForm = false } = {}) {
   }
   library?.destroy();
   library = null;
+  if (route.name === 'builder') {
+    bottomNav.hidden = true;
+    shell.dataset.training = 'true';
+    document.title = 'Конструктор тренировки — IRON';
+    document.querySelector('#storage-error').hidden = true;
+    if (preserveForm && app.querySelector('.builder')) return;
+    try { mountBuilder(app); }
+    catch (error) {
+      app.innerHTML = `${backLink('#/workouts','Тренировки')}<h1 class="page-title">Редактор недоступен</h1><p class="notice danger">${escapeHtml(error.message)}</p>`;
+    }
+    finishRender(moveFocus,restoreScroll);
+    return;
+  }
   const sessions = readProgress(route);
   const block = route.name === "block" ? programBlocks().find(item => item.id === route.id) : route.name === "session-block" && activeSession ? programBlocks().find(item => item.id === route.blockId) : null;
   const result = route.name === "result" ? sessions?.find(session => session.status === "completed" && session.id === route.id) : null;
   if (route.name === "home") renderHome(sessions);
   else if (route.name === "workouts") renderWorkouts();
   else if ((route.name === "recovery" || route.name === "workout") && currentTemplate) renderRecovery(sessions);
+  else if (route.name === 'workout' && (!builderData || !progressAvailable)) {
+    app.innerHTML = `${backLink('#/workouts','Тренировки')}<h1 class="page-title">Тренировка недоступна</h1><p class="notice danger">Не удалось прочитать данные. Обновите страницу.</p>`;
+  }
   else if (route.name === "history") renderHistory(sessions);
   else if (route.name === "analytics") renderAnalytics(sessions, route.period);
   else if (route.name === "settings") renderSettings();
@@ -461,7 +508,9 @@ function updateDate() {
   const now = new Date();
   const time = document.querySelector("#current-date");
   time.dateTime = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  time.textContent = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(now);
+  time.textContent = `${new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(now)} · ${new Intl.DateTimeFormat('ru-RU', { weekday: 'short' }).format(now)}`;
+  time.setAttribute('aria-label', new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now));
+  updateHomeElapsed(app, now);
 }
 
 function setOfflineMessage(message) {
@@ -516,6 +565,7 @@ document.addEventListener("click", event => {
   saveScroll(true);
 });
 mountViewport(shell);
+mountShellGeometry(shell);
 window.setInterval(updateDate, 60_000);
 updateDate();
 renderRoute();

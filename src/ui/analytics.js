@@ -38,7 +38,7 @@ function regularityMarkup(stats) {
 }
 
 export function analyticsMarkup(stats, period) {
-  const header = `<p class="eyebrow">Твой прогресс</p><h1 class="page-title analytics-title" tabindex="-1">Аналитика</h1>
+  const header = `<h1 class="page-title analytics-title" tabindex="-1">Аналитика</h1>
     <nav class="period-tabs" aria-label="Период аналитики">${Object.entries(periods).map(([key, title]) => `<a href="${analyticsHref(key)}" ${key === period ? 'aria-current="page"' : ""}>${title}</a>`).join("")}</nav>
     <p class="analytics-caption">Календарные периоды · по дате начала занятия</p>`;
   if (stats === null) return `${header}<section class="empty-state"><h2>Аналитика недоступна</h2>
