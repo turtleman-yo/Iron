@@ -1,0 +1,474 @@
+{
+  "schemaVersion": 1,
+  "id": "legacy-v2-fixture",
+  "programId": "recovery",
+  "programVersion": 2,
+  "programName": "Восстановление",
+  "startedAt": "2026-12-10T10:00:00.000Z",
+  "completedAt": null,
+  "status": "in_progress",
+  "blocks": [
+    {
+      "id": "shoulder-neck-scapula",
+      "name": "Плечо, шея и лопатка",
+      "exercises": [
+        {
+          "exerciseId": "scapular-push-up",
+          "name": "Лопаточные отжимания",
+          "perSide": false,
+          "technique": {
+            "start": "Упор на ладони и колени. Ладони под плечами, колени под тазом, локти прямые без переразгибания.",
+            "movement": "Не сгибая локти, мягко сблизьте лопатки, затем оттолкнитесь ладонями от пола, разводя лопатки. Двигайте грудную клетку плавно.",
+            "mistakes": "Сгибание локтей, провисание поясницы, подъём плеч к ушам.",
+            "precautions": "Не проваливайтесь в плечах и не увеличивайте амплитуду через усилие. При боли в плечах или запястьях пропустите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "scapular-push-up-set-1",
+              "number": 1,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "scapular-push-up-set-2",
+              "number": 2,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "exerciseId": "cat-cow",
+          "name": "Кошка-корова",
+          "perSide": false,
+          "technique": {
+            "start": "Встаньте на четвереньки: ладони под плечами, колени под тазом, шея в удобном положении.",
+            "movement": "Плавно округлите спину на выдохе, затем на вдохе мягко прогнитесь и вернитесь к округлению. Один цикл двух положений — один повтор.",
+            "mistakes": "Резкие движения, сильное запрокидывание головы, попытка достичь предельного прогиба.",
+            "precautions": "Двигайтесь в комфортной амплитуде. При боли в спине, шее или опорных суставах остановитесь и пропустите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "cat-cow-set-1",
+              "number": 1,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "cat-cow-set-2",
+              "number": 2,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "exerciseId": "chin-tuck",
+          "name": "Втягивание подбородка",
+          "perSide": false,
+          "technique": {
+            "start": "Сядьте или встаньте ровно, расслабьте плечи и смотрите прямо перед собой.",
+            "movement": "Мягко сдвиньте голову назад, будто делаете небольшой двойной подбородок. Сохраняйте взгляд горизонтально, затем расслабьтесь.",
+            "mistakes": "Наклон головы вниз, запрокидывание головы, сильное напряжение челюсти и движение рывком.",
+            "precautions": "Не давите на голову руками. При боли, головокружении или онемении прекратите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "chin-tuck-set-1",
+              "number": 1,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "chin-tuck-set-2",
+              "number": 2,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "exerciseId": "shoulder-external-rotation",
+          "name": "Наружная ротация плеча с лёгкой резинкой",
+          "perSide": false,
+          "technique": {
+            "start": "Возьмите лёгкую резинку обеими руками. Локти согнуты и расположены рядом с корпусом, кисти перед собой.",
+            "movement": "Медленно разведите предплечья наружу, удерживая локти у корпуса и запястья ровно. Контролируемо вернитесь обратно.",
+            "mistakes": "Отведение локтей от корпуса, подъём плеч, прогиб поясницы и слишком тугая резинка.",
+            "precautions": "Проверьте целостность резинки. Не тяните до предела; при боли в плече пропустите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "shoulder-external-rotation-set-1",
+              "number": 1,
+              "plannedReps": 12,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "shoulder-external-rotation-set-2",
+              "number": 2,
+              "plannedReps": 12,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lower-back-pelvis",
+      "name": "Поясница и таз",
+      "exercises": [
+        {
+          "exerciseId": "open-book",
+          "name": "Открытая книга",
+          "perSide": true,
+          "technique": {
+            "start": "Лягте на бок, согните ноги, сложите колени одно над другим. Руки вытяните перед собой, голову удобно поддержите.",
+            "movement": "Поверните верхнюю руку и грудную клетку назад, раскрываясь как книга. Колени оставьте вместе. Плавно вернитесь, затем выполните другую сторону.",
+            "mistakes": "Отрыв коленей друг от друга, разворот таза вслед за рукой, попытка любой ценой коснуться пола рукой.",
+            "precautions": "Не тяните плечо и не докручивайте корпус через боль. Ограничьте движение комфортной амплитудой или пропустите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "open-book-set-1",
+              "number": 1,
+              "plannedReps": 8,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "open-book-set-2",
+              "number": 2,
+              "plannedReps": 8,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "exerciseId": "dead-bug",
+          "name": "Мёртвый жук",
+          "perSide": true,
+          "technique": {
+            "start": "Лягте на спину, поднимите руки и согнутые ноги. Бёдра над тазом, колени согнуты, поясница сохраняет устойчивое положение.",
+            "movement": "Медленно опустите противоположные руку и ногу, не меняя положения поясницы. Вернитесь и повторите другой парой. Считайте повторы отдельно для каждой стороны.",
+            "mistakes": "Прогиб поясницы, задержка дыхания, слишком низкое опускание ноги и спешка.",
+            "precautions": "Уменьшите амплитуду, если не получается удерживать спину спокойно. При боли в спине или шее остановитесь и пропустите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "dead-bug-set-1",
+              "number": 1,
+              "plannedReps": 8,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "dead-bug-set-2",
+              "number": 2,
+              "plannedReps": 8,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "exerciseId": "downward-facing-dog",
+          "name": "Собака мордой вниз",
+          "perSide": false,
+          "technique": {
+            "start": "Из положения на четвереньках поставьте ладони на ширине плеч и подогните пальцы стоп. Используйте нескользкую поверхность.",
+            "movement": "Поднимите таз вверх и назад, удлиняя спину. Колени можно слегка согнуть, пятки не обязательно опускать на пол. Спокойно дышите, затем плавно опуститесь на колени.",
+            "mistakes": "Попытка прижать пятки любой ценой, округление спины, провисание в плечах и задержка дыхания.",
+            "precautions": "Вес опирается на руки: положение может быть неудобным для плеч и запястий. Не удерживайте позу через боль; используйте пропуск упражнения."
+          },
+          "warning": "Упражнение создаёт нагрузку на плечевые суставы и запястья. При боли пропустите его.",
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "downward-facing-dog-set-1",
+              "number": 1,
+              "plannedReps": null,
+              "plannedDurationSeconds": 20,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "downward-facing-dog-set-2",
+              "number": 2,
+              "plannedReps": null,
+              "plannedDurationSeconds": 20,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "knee-ankle",
+      "name": "Колено и голеностоп",
+      "exercises": [
+        {
+          "exerciseId": "glute-bridge",
+          "name": "Ягодичный мостик",
+          "perSide": false,
+          "technique": {
+            "start": "Лягте на спину, согните колени, поставьте стопы на пол на ширине таза. Руки лежат вдоль тела.",
+            "movement": "Плавно поднимите таз, опираясь на стопы, до удобного положения корпуса и бёдер на одной линии. Медленно опустите таз обратно.",
+            "mistakes": "Подъём за счёт сильного прогиба поясницы, разведение коленей, толчок и опора на шею.",
+            "precautions": "Не поднимайте таз выше комфортного уровня. При боли в спине, тазобедренных суставах или коленях пропустите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "glute-bridge-set-1",
+              "number": 1,
+              "plannedReps": 12,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "glute-bridge-set-2",
+              "number": 2,
+              "plannedReps": 12,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "exerciseId": "straight-leg-raise",
+          "name": "Подъём прямой ноги лёжа",
+          "perSide": true,
+          "technique": {
+            "start": "Лягте на спину. Одну ногу согните, поставив стопу на пол; другую выпрямите. Таз оставьте неподвижным.",
+            "movement": "Напрягите переднюю поверхность бедра прямой ноги, плавно приподнимите ногу и опустите обратно без рывка. Затем смените сторону.",
+            "mistakes": "Сгибание поднимаемой ноги, прогиб поясницы, высокий мах и падение ноги на пол.",
+            "precautions": "Поднимайте ногу только при сохранении контроля. При боли в колене, тазобедренном суставе или пояснице остановитесь и пропустите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "straight-leg-raise-set-1",
+              "number": 1,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "straight-leg-raise-set-2",
+              "number": 2,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "exerciseId": "knee-to-wall",
+          "name": "Колено к стене",
+          "perSide": true,
+          "technique": {
+            "start": "Встаньте лицом к стене, поставьте рабочую стопу перед собой недалеко от стены. При необходимости придерживайтесь руками.",
+            "movement": "Плавно направьте колено к стене над линией пальцев стопы, не отрывая пятку. Вернитесь и повторите, затем смените ногу.",
+            "mistakes": "Отрыв пятки, завал колена внутрь, поворот стопы и пружинящие движения через усилие.",
+            "precautions": "Выберите расстояние, позволяющее двигаться без боли и отрыва пятки. Не пытайтесь достать стену любой ценой; при боли пропустите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "knee-to-wall-set-1",
+              "number": 1,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "knee-to-wall-set-2",
+              "number": 2,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "exerciseId": "single-leg-balance",
+          "name": "Баланс на одной ноге",
+          "perSide": true,
+          "technique": {
+            "start": "Встаньте на ровной нескользкой поверхности рядом с устойчивой опорой. Смотрите вперёд, глаза открыты.",
+            "movement": "Перенесите вес на одну ногу и слегка приподнимите другую стопу. Удерживайте равновесие, при необходимости касаясь опоры, затем смените сторону.",
+            "mistakes": "Сильный наклон корпуса, закрывание глаз, опора на неустойчивый предмет и попытка терпеть потерю равновесия.",
+            "precautions": "Не убирайте доступную опору. Если теряете равновесие, поставьте ногу на пол; при боли или головокружении прекратите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "single-leg-balance-set-1",
+              "number": 1,
+              "plannedReps": null,
+              "plannedDurationSeconds": 30,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "single-leg-balance-set-2",
+              "number": 2,
+              "plannedReps": null,
+              "plannedDurationSeconds": 30,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "exerciseId": "calf-raise",
+          "name": "Подъём на носки",
+          "perSide": false,
+          "technique": {
+            "start": "Встаньте на обе стопы на ровном полу, стопы примерно на ширине таза. Придерживайтесь устойчивой опоры.",
+            "movement": "Плавно поднимите обе пятки, оставаясь на передней части стоп, затем медленно опустите их на пол.",
+            "mistakes": "Раскачивание корпуса, перекат стоп наружу, подпрыгивание и резкое опускание пяток.",
+            "precautions": "Не используйте край ступени для этой версии упражнения. При боли в стопе, голеностопе или икре остановитесь и пропустите упражнение."
+          },
+          "warning": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "calf-raise-set-1",
+              "number": 1,
+              "plannedReps": 15,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "calf-raise-set-2",
+              "number": 2,
+              "plannedReps": 15,
+              "plannedDurationSeconds": null,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

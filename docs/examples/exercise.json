@@ -1,0 +1,19 @@
+{
+  "name": "Пример упражнения",
+  "category": "strength",
+  "measurementMode": "weight_reps",
+  "units": {
+    "weight": "kg",
+    "reps": "count"
+  },
+  "primaryMuscles": null,
+  "secondaryMuscles": null,
+  "equipment": null,
+  "unilateral": null,
+  "technique": "Синтетический пример контракта, не тренировочная рекомендация.",
+  "notes": null,
+  "id": "b5be14ba-8e4e-404c-83c3-a22be00fbbb9",
+  "origin": "custom",
+  "version": 1,
+  "archived": false
+}

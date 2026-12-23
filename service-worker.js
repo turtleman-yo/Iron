@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "iron-pwa-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v18`;
+const CACHE_NAME = `${CACHE_PREFIX}v19`;
 const APP_SHELL = [
   "./src/domain/id.js",
   "./src/ui/home.js",
@@ -13,12 +13,18 @@ const APP_SHELL = [
   "./design-system/assets/navigation/progress-active.svg",
   "./design-system/assets/navigation/settings-inactive.svg",
   "./design-system/assets/navigation/settings-active.svg",
-
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./styles/main.css",
   "./src/app.js",
+  "./src/domain/builder.js",
+  "./src/storage/builder-store.js",
+  "./src/ui/builder.js",
+  "./src/data/workout-templates.js",
+  "./src/domain/workout-template.js",
+  "./src/ui/prescription.js",
+  "./src/ui/history-state.js",
   "./src/data/exercises.js",
   "./src/data/recovery-program.js",
   "./src/domain/session.js",

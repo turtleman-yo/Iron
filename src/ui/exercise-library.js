@@ -2,6 +2,7 @@ import { exercises as builtins } from "../data/exercises.js";
 import { CATEGORIES, MODES, MODE_UNITS, UNIT_LABELS, catalogEntries, filterExercises, CatalogError } from "../domain/exercise-catalog.js";
 import { loadCustomExercises, addCustomExercise, editCustomExercise, setExerciseArchived } from "../storage/exercise-catalog-store.js";
 import { escapeHtml as esc } from "./format.js";
+import { historyState } from "./history-state.js";
 
 const asset = (path) => new URL(`../../${path}`, import.meta.url).href;
 let styleRequest;
@@ -65,14 +66,14 @@ export function mountExerciseLibrary(container, hash, { moveFocus = false, theme
     if (state.query) p.set("q", state.query);
     if (state.category !== "all") p.set("category", state.category);
     if (state.view !== "all") p.set("view", state.view);
-    history.replaceState(history.state, "", "#/exercises" + (p.size ? "?" + p : ""));
+    historyState.replaceUrl("#/exercises" + (p.size ? "?" + p : ""));
     for (const b of root.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
     state.params = p;
     drawList();
     syncThemeLinks();
   }
   function list() {
-    area.innerHTML = `${header("Упражнения")}<p class="muted">Встроенные и ваши упражнения. Создание тренировок появится в Builder.</p><a class="button" href="#/exercises/new" ${readError ? 'aria-disabled="true" tabindex="-1"' : ""}>Создать упражнение</a><p id="catalog-message" class="notice danger" role="status" hidden></p>${readError ? '<div class="notice danger" role="alert"><strong>Пользовательский каталог недоступен</strong><p>Данные не изменены. Встроенные упражнения доступны для просмотра.</p><button class="button secondary compact" data-retry>Повторить чтение</button></div>' : ""}<div class="filters"><label class="field">Поиск по названию<input class="input" id="exercise-search" type="search" value="${esc(state.query)}" maxlength="160" placeholder="Найти упражнение"></label><label class="field">Категория<select class="select" id="category-filter"><option value="all">Все категории</option>${Object.entries(CATEGORIES).map(([v,n])=>`<option value="${v}" ${v === state.category ? "selected" : ""}>${n}</option>`).join("")}<option value="unknown" ${state.category === "unknown" ? "selected" : ""}>Не указана</option></select></label></div><div class="segments" role="group" aria-label="Состав библиотеки">${[["all","Все"],["custom","Мои"],["archive","Архив"]].map(([v,n])=>`<button class="segment" data-view="${v}" aria-pressed="${state.view === v}">${n}</button>`).join("")}</div><p id="result-count" class="caption" role="status" aria-live="polite"></p><div id="exercise-results"></div>`;
+    area.innerHTML = `${header("Упражнения")}<p class="muted">Встроенные и ваши упражнения.</p><a class="button" href="#/exercises/new" ${readError ? 'aria-disabled="true" tabindex="-1"' : ""}>Создать упражнение</a><p id="catalog-message" class="notice danger" role="status" hidden></p>${readError ? '<div class="notice danger" role="alert"><strong>Пользовательский каталог недоступен</strong><p>Данные не изменены. Встроенные упражнения доступны для просмотра.</p><button class="button secondary compact" data-retry>Повторить чтение</button></div>' : ""}<div class="filters"><label class="field">Поиск по названию<input class="input" id="exercise-search" type="search" value="${esc(state.query)}" maxlength="160" placeholder="Найти упражнение"></label><label class="field">Категория<select class="select" id="category-filter"><option value="all">Все категории</option>${Object.entries(CATEGORIES).map(([v,n])=>`<option value="${v}" ${v === state.category ? "selected" : ""}>${n}</option>`).join("")}<option value="unknown" ${state.category === "unknown" ? "selected" : ""}>Не указана</option></select></label></div><div class="segments" role="group" aria-label="Состав библиотеки">${[["all","Все"],["custom","Мои"],["archive","Архив"]].map(([v,n])=>`<button class="segment" data-view="${v}" aria-pressed="${state.view === v}">${n}</button>`).join("")}</div><p id="result-count" class="caption" role="status" aria-live="polite"></p><div id="exercise-results"></div>`;
     $("#exercise-search").addEventListener("input", (e) => { state.query = e.target.value; saveFilters(); });
     $("#category-filter").addEventListener("change", (e) => { state.category = e.target.value; saveFilters(); });
     drawList();

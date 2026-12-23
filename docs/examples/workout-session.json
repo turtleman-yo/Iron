@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "workoutModelVersion": 1,
+  "id": "a8fc6e67-9c00-4588-97ca-fd7185c95ea1",
+  "templateId": "8e660eaa-14c6-4039-b23c-427df124eb9a",
+  "templateVersion": 1,
+  "trainingProgramId": null,
+  "programId": "8e660eaa-14c6-4039-b23c-427df124eb9a",
+  "programVersion": 1,
+  "programName": "Пример контракта",
+  "startedAt": "2026-12-15T10:00:00.000Z",
+  "completedAt": null,
+  "status": "in_progress",
+  "blocks": [
+    {
+      "id": "b8c07644-adf0-4305-95a8-78663ff40c08",
+      "name": "Блок A",
+      "exercises": [
+        {
+          "itemId": "08057d41-eb5d-41c0-94b7-8337243fb087",
+          "exerciseId": "b5be14ba-8e4e-404c-83c3-a22be00fbbb9",
+          "name": "Пример упражнения",
+          "perSide": false,
+          "origin": "custom",
+          "exerciseVersion": 1,
+          "category": "strength",
+          "measurementMode": "weight_reps",
+          "units": {
+            "weight": "kg",
+            "reps": "count"
+          },
+          "primaryMuscles": null,
+          "secondaryMuscles": null,
+          "equipment": null,
+          "unilateral": null,
+          "technique": "Синтетический пример контракта, не тренировочная рекомендация.",
+          "warning": null,
+          "notes": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "44e03a57-bfd5-44ed-b6f5-ac8e0129aeef",
+              "prescriptionId": "96d500fa-10b8-4191-a8a6-56e41ca6d2c1",
+              "number": 1,
+              "plannedReps": 10,
+              "plannedDurationSeconds": null,
+              "plannedWeightKg": 20,
+              "plannedDistanceMeters": null,
+              "plannedRestSeconds": 60,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "actualWeightKg": null,
+              "actualDistanceMeters": null,
+              "status": "pending",
+              "completedAt": null
+            },
+            {
+              "id": "8332fca5-f239-4528-9931-5a57b13f0381",
+              "prescriptionId": "7948af0e-9a91-4bdf-b476-853339125888",
+              "number": 2,
+              "plannedReps": 8,
+              "plannedDurationSeconds": null,
+              "plannedWeightKg": 25,
+              "plannedDistanceMeters": null,
+              "plannedRestSeconds": 60,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "actualWeightKg": null,
+              "actualDistanceMeters": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "itemId": "b7bc0ccd-87e4-4efe-aeb9-5bf026b32786",
+          "exerciseId": "b5be14ba-8e4e-404c-83c3-a22be00fbbb9",
+          "name": "Пример упражнения",
+          "perSide": false,
+          "origin": "custom",
+          "exerciseVersion": 1,
+          "category": "strength",
+          "measurementMode": "weight_reps",
+          "units": {
+            "weight": "kg",
+            "reps": "count"
+          },
+          "primaryMuscles": null,
+          "secondaryMuscles": null,
+          "equipment": null,
+          "unilateral": null,
+          "technique": "Синтетический пример контракта, не тренировочная рекомендация.",
+          "warning": null,
+          "notes": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "7221d4c6-901c-4cb3-b5eb-e6c439f54139",
+              "prescriptionId": "274028c9-7b92-4fb9-ad8a-bc6de08b32cb",
+              "number": 1,
+              "plannedReps": 12,
+              "plannedDurationSeconds": null,
+              "plannedWeightKg": 10,
+              "plannedDistanceMeters": null,
+              "plannedRestSeconds": 60,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "actualWeightKg": null,
+              "actualDistanceMeters": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "40bb79a0-d174-4fe7-9732-2f96b51fc7e9",
+      "name": "Блок B",
+      "exercises": [
+        {
+          "itemId": "8aaa6724-eee3-4f39-a65f-b075d547e11a",
+          "exerciseId": "b5be14ba-8e4e-404c-83c3-a22be00fbbb9",
+          "name": "Пример упражнения",
+          "perSide": false,
+          "origin": "custom",
+          "exerciseVersion": 1,
+          "category": "strength",
+          "measurementMode": "weight_reps",
+          "units": {
+            "weight": "kg",
+            "reps": "count"
+          },
+          "primaryMuscles": null,
+          "secondaryMuscles": null,
+          "equipment": null,
+          "unilateral": null,
+          "technique": "Синтетический пример контракта, не тренировочная рекомендация.",
+          "warning": null,
+          "notes": null,
+          "status": "pending",
+          "skippedAt": null,
+          "skipReason": null,
+          "sets": [
+            {
+              "id": "30e197d7-acfd-4ea8-a8df-85a3dde4e72f",
+              "prescriptionId": "7a04ffc5-1b27-40d3-8e32-27cbc42cfac0",
+              "number": 1,
+              "plannedReps": 6,
+              "plannedDurationSeconds": null,
+              "plannedWeightKg": 30,
+              "plannedDistanceMeters": null,
+              "plannedRestSeconds": 60,
+              "actualReps": null,
+              "actualDurationSeconds": null,
+              "actualWeightKg": null,
+              "actualDistanceMeters": null,
+              "status": "pending",
+              "completedAt": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

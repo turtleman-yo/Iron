@@ -1,7 +1,13 @@
 import { homeMarkup, updateHomeElapsed } from './ui/home.js';
 import { mountShellGeometry } from './ui/shell-geometry.js';
+import { loadBuilder } from './storage/builder-store.js';
+import { builderCards, bindCards, mountBuilder } from './ui/builder.js';
 import { exercises } from "./data/exercises.js";
-import { recoveryProgram } from "./data/recovery-program.js";
+import { recoveryTemplate, workoutTemplates, resolveWorkoutTemplate } from "./data/workout-templates.js";
+import { workoutBlocks } from "./domain/workout-template.js";
+import { catalogEntries } from "./domain/exercise-catalog.js";
+import { loadCustomExercises } from "./storage/exercise-catalog-store.js";
+import { prescriptionMarkup, prescriptionMetrics, hasIndividualPrescriptions } from "./ui/prescription.js";
 import { getBlockProgress, getSessionSummary } from "./domain/progress.js";
 import { findActiveSession, completeSession, toggleSetCompletion, togglePainSkip } from "./domain/session.js";
 import { loadSessions, startOrResumeSession, updateActiveSession } from "./storage/session-store.js";
@@ -10,15 +16,17 @@ import { historyCardMarkup } from "./ui/history.js";
 import { escapeHtml, formatSessionDate, formatDuration } from "./ui/format.js";
 import { getAnalytics } from "./domain/analytics.js";
 import { analyticsMarkup } from "./ui/analytics.js";
-import { analyticsHref, parseAppRoute, withTheme } from "./ui/routes.js";
+import { analyticsHref, parseAppRoute, withTheme, workoutHref, sessionBlockHref, resumeSessionHref } from "./ui/routes.js";
 import { APP_NAVIGATION, bottomNavigation } from "../design-system/components/bottom-navigation.js";
 import { mountExerciseLibrary } from "./ui/exercise-library.js";
 import { mountViewport } from "./ui/viewport.js";
+import { historyState } from "./ui/history-state.js";
 
 const app = document.querySelector("#app");
 const offlineStatus = document.querySelector("#offline-status");
 const exercisesById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 let activeSession = null;
+let currentTemplate = recoveryTemplate;
 let progressAvailable = true;
 let library = null;
 let theme = "dark";
@@ -42,23 +50,25 @@ const totalSets = (block) => block.exercises.reduce((total, exercise) => total +
 
 // Представление назначений из активного снимка: новая версия шаблона не меняет занятие.
 function programBlocks() {
-  return activeSession ? activeSession.blocks.map((block) => ({
-    id: block.id,
-    name: block.name,
-    exercises: block.exercises.map((exercise) => ({
-      exerciseId: exercise.exerciseId,
-      sets: exercise.sets.length,
-      reps: exercise.sets[0]?.plannedReps ?? null,
-      durationSeconds: exercise.sets[0]?.plannedDurationSeconds ?? null,
-      perSide: exercise.perSide ?? false,
-    })),
-  })) : recoveryProgram.blocks;
+  return workoutBlocks(activeSession ?? currentTemplate ?? recoveryTemplate);
 }
 
-function readProgress() {
+let builderData = null;
+function lookupTemplate(id) {
+  return resolveWorkoutTemplate(id) ?? builderData?.templates.find(t => t.id === id) ?? null;
+}
+
+function readProgress(route) {
+  currentTemplate = null;
+  try { builderData = loadBuilder(); }
+  catch { builderData = null; }
   try {
     const sessions = loadSessions();
-    activeSession = findActiveSession(sessions, recoveryProgram.id);
+    currentTemplate = lookupTemplate(route.name === 'workout' ? route.id : 'recovery');
+    activeSession = route.name === 'session-block'
+      ? sessions.find(session => session.id === route.id && session.status === 'in_progress') ?? null
+      : findActiveSession(sessions, currentTemplate?.id ?? 'recovery');
+    if (activeSession && route.name === 'session-block') currentTemplate = lookupTemplate(activeSession.templateId ?? activeSession.programId);
     // Проверяем читаемость прогресса до отрисовки, не скрывая повреждение истории.
     programBlocks().forEach((block) => getBlockProgress(block, activeSession));
     progressAvailable = true;
@@ -109,26 +119,41 @@ function startControls(hasCompleted = false) {
 }
 
 function renderRecovery(sessions) {
-  document.title = "Recovery — IRON";
+  document.title = `${currentTemplate.id === "recovery" ? "Recovery" : currentTemplate.name} — IRON`;
   const blocks = programBlocks();
+  const recovery = currentTemplate.id === "recovery";
+  const title = recovery ? "Recovery" : activeSession?.programName ?? currentTemplate.name;
+  let plan = '';
+  if (!recovery && !activeSession) {
+    try {
+      const entries = catalogEntries(exercises, loadCustomExercises());
+      plan = blocks.flatMap(block => block.exercises).map(item => {
+        const exercise = entries.find(e => e.id === item.exerciseId);
+        return `<li class="card stack"><strong>${escapeHtml(exercise?.name ?? 'Упражнение недоступно')}</strong>
+          ${exercise?.warning ? `<p class="exercise-warning">${escapeHtml(exercise.warning)}</p>` : ''}
+          ${item.perSide ? '<span>На каждую сторону</span>' : ''}
+          ${item.prescriptions.map((set,index) => `<p>${index+1}. ${escapeHtml(prescriptionMetrics(set))}</p>`).join('')}</li>`;
+      }).join('');
+    } catch { plan = '<li class="notice danger">Не удалось прочитать библиотеку упражнений.</li>'; }
+  }
   const count = blocks.reduce((total, block) => total + block.exercises.length, 0);
   const nextBlock = blocks.find((block) => {
     const progress = getBlockProgress(block, activeSession);
     return progress.total > progress.completed + progress.skipped;
   }) ?? blocks.find((block) => block.exercises.length > 0);
-  app.innerHTML = `${backLink("#/workouts", "Тренировки")}<p class="eyebrow">Мобильность и восстановление</p>
-    <h1 class="page-title" tabindex="-1">Recovery</h1>
-    <p class="page-description">Восстановление в твоём темпе.</p>
+  app.innerHTML = `${backLink("#/workouts", "Тренировки")}<p class="eyebrow">${recovery ? "Мобильность и восстановление" : "Тренировка"}</p>
+    <h1 class="page-title" tabindex="-1">${escapeHtml(title)}</h1>
+    ${recovery ? '<p class="page-description">Восстановление в твоём темпе.</p>' : ""}
     <section class="session-panel" aria-label="Текущее занятие">
       ${activeSession ? `<p class="session-heading">Занятие продолжается</p>
         <p class="session-description">Начато ${escapeHtml(formatSessionDate(activeSession.startedAt))}</p>
-        <a class="primary-link" href="${nextBlock ? `#/recovery/${encodeURIComponent(nextBlock.id)}` : "#/"}">Продолжить занятие</a>
-        ${sessionControls()}` : `<p class="session-heading">${progressAvailable ? "Готовы к восстановлению?" : "Занятие недоступно"}</p>
-        ${startControls(sessions?.some((session) => session.programId === recoveryProgram.id && session.status === "completed"))}`}
+        <a class="primary-link" href="${nextBlock ? sessionBlockHref(activeSession.id, nextBlock.id) : "#/"}">Продолжить занятие</a>
+        ${sessionControls()}` : `<p class="session-heading">${progressAvailable ? recovery ? "Готовы к восстановлению?" : "Готовы к тренировке?" : "Занятие недоступно"}</p>
+        ${currentTemplate.archived ? '<p>Восстановите тренировку из архива для запуска.</p>' : startControls(sessions?.some((session) => session.programId === currentTemplate.id && session.status === "completed"))}`}
     </section>
-    <div class="section-summary"><span>Блоки восстановления</span><span>${exerciseCount(count)}</span></div>
-    <ul class="block-list">${blocks.map((block, index) => `<li>
-      <a class="block-card" href="#/recovery/${encodeURIComponent(block.id)}" aria-labelledby="title-${escapeHtml(block.id)}">
+    <div class="section-summary"><span>${recovery ? "Блоки восстановления" : "План тренировки"}</span><span>${exerciseCount(count)}</span></div>
+    <ul class="block-list">${plan || blocks.map((block, index) => `<li>
+      <a class="block-card" href="${activeSession ? sessionBlockHref(activeSession.id, block.id) : recovery ? `#/recovery/${encodeURIComponent(block.id)}` : workoutHref(currentTemplate.id)}" aria-labelledby="title-${escapeHtml(block.id)}">
         <div class="card-top"><span class="block-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>${arrow}</div>
         <h2 class="block-name" id="title-${escapeHtml(block.id)}">${escapeHtml(block.name)}</h2>
         <p class="block-meta">${exerciseCount(block.exercises.length)} · ${setCount(totalSets(block))}</p>
@@ -138,20 +163,18 @@ function renderRecovery(sessions) {
 }
 
 function renderHome(sessions) {
-  document.title = "Главная — IRON";
-  const current = sessions?.find(session => session.status === "in_progress");
-  const nextBlock = current?.blocks.find(block => block.exercises.some(exercise => exercise.sets.some(set => set.status === "pending")))
-    ?? current?.blocks.find(block => block.exercises.length);
-  const canResume = current?.programId === recoveryProgram.id;
-  const resumeHref = canResume && nextBlock ? `#/recovery/${encodeURIComponent(nextBlock.id)}` : "#/workouts/recovery";
-  app.innerHTML = homeMarkup(sessions, { canResume, resumeHref: canResume ? resumeHref : '#/workouts' });
+  document.title = 'Главная — IRON';
+  const current = sessions?.find(session => session.status === 'in_progress');
+  app.innerHTML = homeMarkup(sessions, { resumeHref: current ? resumeSessionHref(current) : undefined });
 }
 
 function renderWorkouts() {
-  document.title = "Тренировки — IRON";
+  document.title = 'Тренировки — IRON';
   app.innerHTML = `<h1 class="page-title" tabindex="-1">Тренировки</h1>
-    <div class="shell-stack"><a class="card" href="#/workouts/recovery"><div class="shell-row"><strong>Recovery</strong>${arrow}</div><p class="settings-copy">Мобильность и восстановление</p><p class="caption"><span class="numeric">${recoveryProgram.blocks.reduce((n,b)=>n+b.exercises.length,0)}</span> упражнений · <span class="numeric">${recoveryProgram.blocks.reduce((n,b)=>n+totalSets(b),0)}</span> подхода</p></a>
+    <div class="shell-stack">${builderData ? builderCards(builderData) : '<div class="notice danger">Не удалось прочитать шаблоны. Данные не изменены.</div>'}
+    ${workoutTemplates.map(template => { const blocks = workoutBlocks(template); return `<a class="card" href="${workoutHref(template.id)}"><div class="shell-row"><strong>${escapeHtml(template.id === 'recovery' ? 'Recovery' : template.name)}</strong>${arrow}</div>${template.id === 'recovery' ? '<p class="settings-copy">Мобильность и восстановление</p>' : ''}<p class="caption">${exerciseCount(blocks.reduce((n,b)=>n+b.exercises.length,0))} · ${setCount(blocks.reduce((n,b)=>n+totalSets(b),0))}</p></a>`; }).join('')}
     <a class="card" href="#/exercises"><div class="shell-row"><span><strong>Библиотека упражнений</strong><small>Встроенные и пользовательские</small></span>${arrow}</div></a></div>`;
+  if (builderData) bindCards(app.querySelector('#builder-list'),builderData,() => renderRoute({moveFocus:true}));
 }
 
 function progressNavigation(active) {
@@ -166,14 +189,6 @@ function renderSettings() {
     <section class="card"><h2>Офлайн</h2><p id="settings-offline" class="settings-copy" role="status">${escapeHtml(offlineMessage)}</p></section></div>`;
 }
 
-function prescriptionMarkup(prescription) {
-  const metrics = [];
-  if (prescription.reps !== null) metrics.push(plural(prescription.reps, ["повторение", "повторения", "повторений"]));
-  if (prescription.durationSeconds !== null) metrics.push(`${prescription.durationSeconds} сек`);
-  return `<p class="prescription">${setCount(prescription.sets)}${metrics.length ? ` × ${escapeHtml(metrics.join(" · "))}` : ""}${prescription.perSide ? " на каждую сторону" : ""}</p>
-    ${metrics.length === 0 ? '<p class="prescription-note">Повторы и длительность: <span>Не задано</span></p>' : ""}`;
-}
-
 function techniqueMarkup(technique) {
   const sections = [
     ["start", "Исходное положение"], ["movement", "Движение"],
@@ -181,31 +196,29 @@ function techniqueMarkup(technique) {
   ];
   return `<details class="technique">
     <summary>Техника выполнения</summary>
-    ${technique ? `<dl>${sections.map(([key, title]) => `<div><dt>${title}</dt><dd>${escapeHtml(technique[key])}</dd></div>`).join("")}</dl>`
+    ${typeof technique === "string" ? `<p class="technique-unavailable">${escapeHtml(technique)}</p>` : technique ? `<dl>${sections.map(([key, title]) => `<div><dt>${title}</dt><dd>${escapeHtml(technique[key])}</dd></div>`).join("")}</dl>`
       : '<p class="technique-unavailable">В этом занятии техника не задана.</p>'}
   </details>`;
 }
 
 function exerciseMarkup(block, prescription, index) {
   const saved = activeSession?.blocks.find((item) => item.id === block.id)
-    ?.exercises.find((item) => item.exerciseId === prescription.exerciseId);
+    ?.exercises.find(item => prescription.itemId ? item.itemId === prescription.itemId : item.exerciseId === prescription.exerciseId);
   const definition = exercisesById.get(prescription.exerciseId);
-  const name = saved?.name ?? definition.name;
-  const technique = saved ? saved.technique : definition.technique;
+  const name = saved?.name ?? definition?.name ?? "Упражнение недоступно";
+  const technique = saved ? saved.technique : definition?.technique;
   // Предупреждение — общая мера безопасности, в том числе для старого занятия.
-  const warning = saved?.warning ?? definition?.warning;
+  const warning = saved ? saved.warning ?? (prescription.exerciseId === "downward-facing-dog" ? definition?.warning : null) : definition?.warning;
   const status = saved?.status ?? "pending";
   const skipped = status === "skipped_pain";
   const disabled = !progressAvailable || !activeSession;
   const count = saved?.sets.length ?? prescription.sets;
-  const assignment = saved ? {
-    sets: count,
-    reps: saved.sets[0]?.plannedReps ?? null,
-    durationSeconds: saved.sets[0]?.plannedDurationSeconds ?? null,
-    perSide: saved.perSide ?? false,
-  } : prescription;
+  const assignment = prescription;
+  const itemKey = saved?.itemId ?? prescription.itemId ?? prescription.exerciseId;
+  const individual = hasIndividualPrescriptions(assignment);
+  const accessibleName = `${name}${block.exercises.filter(item => item.exerciseId === prescription.exerciseId).length > 1 ? `, элемент ${index + 1}` : ""}`;
 
-  return `<li class="exercise" data-exercise-id="${escapeHtml(prescription.exerciseId)}" data-status="${escapeHtml(status)}">
+  return `<li class="exercise" data-exercise-id="${escapeHtml(prescription.exerciseId)}" data-item-id="${escapeHtml(itemKey)}" data-block-id="${escapeHtml(block.id)}" data-status="${escapeHtml(status)}">
     <div class="exercise-header">
       <span class="exercise-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
       <div class="exercise-content">
@@ -216,14 +229,15 @@ function exerciseMarkup(block, prescription, index) {
     ${assignment.perSide ? '<p class="side-note">Один подход — обе стороны. Отмечайте после выполнения обеих сторон.</p>' : ""}
     ${warning ? `<p class="exercise-warning">${escapeHtml(warning)}</p>` : ""}
     ${status === "completed" ? '<p class="exercise-state">✓ Упражнение выполнено</p>' : skipped ? '<p class="exercise-state is-skipped">Пропущено из-за боли</p>' : ""}
-    <div class="set-list" role="group" aria-label="${escapeHtml(name)} — подходы">
+    <div class="set-list" ${assignment.prescriptions[0]?.type ? 'data-planned-sets' : ''} role="group" aria-label="${escapeHtml(name)} — подходы">
       ${Array.from({ length: count }, (_, setIndex) => {
         const set = saved?.sets[setIndex];
         const completed = set?.status === "completed";
         const number = escapeHtml(set?.number ?? setIndex + 1);
-        return `<button type="button" class="set-button" data-action="toggle-set" data-set-number="${number}"
-          aria-label="${escapeHtml(name)}: подход ${number}${assignment.perSide ? ", обе стороны" : ""}" aria-pressed="${completed}" ${disabled || skipped ? "disabled" : ""}>
+        return `<button type="button" class="set-button" data-action="toggle-set" data-set-number="${number}" data-set-id="${escapeHtml(set?.id ?? assignment.prescriptions[setIndex]?.id ?? "")}"
+          aria-label="${escapeHtml(accessibleName)}: подход ${number}${assignment.perSide ? ", обе стороны" : ""}" aria-pressed="${completed}" ${disabled || skipped ? "disabled" : ""}>
           <span class="set-button-title"><span>Подход ${number}</span><span aria-hidden="true">${completed ? "✓" : skipped ? "−" : "○"}</span></span>
+          ${individual ? `<span class="set-button-status">Назначено: ${escapeHtml(prescriptionMetrics(assignment.prescriptions[setIndex]))}</span>` : ""}
           <span class="set-button-status">${completed ? "Выполнен" : skipped ? "Пропущен" : assignment.perSide ? "Обе стороны" : "Отметить"}</span>
         </button>`;
       }).join("")}
@@ -242,16 +256,18 @@ function backLink(href = "#/", label = "На главный экран") {
 
 function renderBlock(block) {
   document.title = `${block.name} — IRON`;
-  app.innerHTML = `${backLink("#/workouts/recovery", "К программе Recovery")}
-    <p class="eyebrow">Recovery</p>
+  const overview = currentTemplate ? { href: workoutHref(currentTemplate.id), label: currentTemplate.id === 'recovery' ? 'К программе Recovery' : 'К тренировке' } : { href: '#/workouts', label: 'Тренировки' };
+  const recovery = (activeSession?.programId ?? currentTemplate?.id) === 'recovery';
+  app.innerHTML = `${backLink(overview.href, overview.label)}
+    <p class="eyebrow">${escapeHtml(recovery ? "Recovery" : activeSession?.programName ?? currentTemplate.name)}</p>
     <h1 class="page-title" tabindex="-1">${escapeHtml(block.name)}</h1>
     <p class="page-description">${exerciseCount(block.exercises.length)} · ${setCount(totalSets(block))}</p>
-    <p class="recovery-safety">Не медицинское назначение. При боли прекратите упражнение и используйте пропуск.</p>
+    ${recovery ? '<p class="recovery-safety">Не медицинское назначение. При боли прекратите упражнение и используйте пропуск.</p>' : '<p class="recovery-safety">При боли прекратите упражнение и используйте пропуск.</p>'}
     ${block.exercises.length === 0 ? `<section class="empty-state" aria-labelledby="empty-title">
       <span class="empty-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg></span>
       <h2 id="empty-title">Здесь пока нет упражнений</h2>
       <p>Этот блок ещё не заполнен.</p>
-      <a class="primary-link" href="#/workouts/recovery">К блокам Recovery</a>
+      <a class="primary-link" href="${escapeHtml(overview.href)}">${escapeHtml(overview.label)}</a>
     </section>` : `${activeSession ? `<p class="session-description">Начато ${escapeHtml(formatSessionDate(activeSession.startedAt))}</p>`
       : `<p class="session-description">Начните занятие, чтобы отмечать подходы.</p>${startControls()}`}
       <div class="block-summary" role="status" aria-live="polite" aria-atomic="true">${progressMarkup(block)}</div>
@@ -311,16 +327,16 @@ function handleExerciseAction(event) {
   if (!button || button.disabled) return;
   const card = button.closest(".exercise");
   if (!card || !activeSession) return;
-  const block = programBlocks().find((item) => parseAppRoute(window.location.hash).path === `#/recovery/${encodeURIComponent(item.id)}`);
-  const index = block?.exercises.findIndex((item) => item.exerciseId === card.dataset.exerciseId);
+  const block = programBlocks().find(item => item.id === card.dataset.blockId);
+  const index = block?.exercises.findIndex(item => (item.itemId ?? item.exerciseId) === card.dataset.itemId);
   if (!block || index === -1) return;
 
   try {
     activeSession = updateActiveSession(activeSession.id, (candidate) => {
       if (button.dataset.action === "toggle-set") {
-        toggleSetCompletion(candidate, block.id, card.dataset.exerciseId, Number(button.dataset.setNumber));
+        toggleSetCompletion(candidate, block.id, card.dataset.itemId, button.dataset.setId);
       } else if (button.dataset.action === "toggle-pain") {
-        togglePainSkip(candidate, block.id, card.dataset.exerciseId);
+        togglePainSkip(candidate, block.id, card.dataset.itemId);
       } else {
         throw new Error("Неизвестное действие.");
       }
@@ -351,7 +367,15 @@ function handleSessionAction(event) {
   if (!controls) return;
   try {
     if (button.dataset.action === "start-session") {
-      startOrResumeSession(recoveryProgram, exercises);
+      if (!resolveWorkoutTemplate(currentTemplate.id)) {
+        const latest = loadBuilder().templates.find(t => t.id === currentTemplate.id);
+        if (!latest || latest.archived || latest.version !== currentTemplate.version) throw new Error('Шаблон изменился. Откройте его заново.');
+      }
+      const started = startOrResumeSession(currentTemplate, catalogEntries(exercises, loadCustomExercises()));
+      if (currentTemplate.id !== 'recovery') {
+        location.hash = withTheme(resumeSessionHref(started),theme);
+        return;
+      }
       renderRoute({ moveFocus: true });
     } else if (button.dataset.action === "request-finish") {
       const session = loadSessions().find((item) => item.id === controls.dataset.sessionId && item.status === "in_progress");
@@ -373,7 +397,12 @@ function handleSessionAction(event) {
     }
   } catch (error) {
     const notice = controls.querySelector(".session-error");
-    notice.textContent = "Действие не сохранено. Результаты не изменены — попробуйте ещё раз.";
+    notice.textContent = error.name === 'ActiveSessionConflictError' ? error.message : 'Действие не сохранено. Результаты не изменены — попробуйте ещё раз.';
+    if (error.name === 'ActiveSessionConflictError') {
+      let existing;
+      try { existing = loadSessions().find(session => session.id === error.sessionId); } catch { /* The original conflict remains visible if a later read fails. */ }
+      if (existing) { const link = document.createElement('a'); link.className = 'back-link'; link.href = withTheme(resumeSessionHref(existing), theme); link.textContent = 'Продолжить активное занятие'; notice.append(document.createElement('br'), link); }
+    }
     notice.hidden = false;
     console.error("Ошибка изменения занятия:", error);
   }
@@ -383,9 +412,9 @@ function decorateLinks(root = document) {
   root.querySelectorAll('a[href^="#/"]').forEach(link => link.setAttribute("href", withTheme(link.getAttribute("href"), theme)));
 }
 
-function saveScroll() {
+function saveScroll(immediate = false) {
   if (renderedHash !== location.hash) return;
-  history.replaceState({ ...history.state, ironRoute: location.hash, ironScroll: scrollArea.scrollTop }, "", location.href);
+  historyState.saveScroll(location.hash, scrollArea.scrollTop, immediate);
 }
 
 function finishRender(moveFocus, restoreScroll) {
@@ -395,21 +424,22 @@ function finishRender(moveFocus, restoreScroll) {
     app.querySelector("h1")?.focus({ preventScroll: true });
     scrollArea.scrollTop = restoreScroll ?? 0;
   }
-  saveScroll();
+  saveScroll(true);
 }
 
 function renderRoute({ moveFocus = false, preserveForm = false } = {}) {
   let route = parseAppRoute(location.hash);
   if (["dark", "light"].includes(route.theme)) theme = route.theme;
-  if (route.name === "progress") {
-    history.replaceState(history.state, "", "#/history" + (route.params.size ? `?${route.params}` : ""));
-    route = parseAppRoute(location.hash);
-  }
-  history.replaceState(history.state, "", withTheme(location.hash || "#/", theme));
+  const canonicalHash = withTheme(route.name === "progress"
+    ? "#/history" + (route.params.size ? `?${route.params}` : "")
+    : location.hash || "#/", theme);
+  historyState.replaceUrl(canonicalHash);
+  route = parseAppRoute(canonicalHash);
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--color-background-canvas").trim();
-  const restoreScroll = history.state?.ironRoute === location.hash ? history.state.ironScroll : undefined;
+  const restoreScroll = historyState.readScroll(location.hash);
   bottomNav.innerHTML = bottomNavigation(route.section, APP_NAVIGATION.map(item => ({ ...item, href: withTheme(item.href, theme) })));
+  shell.dataset.builder = String(route.name === 'builder');
   bottomNav.hidden = false;
   shell.dataset.training = "false";
   if (route.name === "library") {
@@ -432,12 +462,28 @@ function renderRoute({ moveFocus = false, preserveForm = false } = {}) {
   }
   library?.destroy();
   library = null;
-  const sessions = readProgress();
-  const block = route.name === "block" ? programBlocks().find(item => item.id === route.id) : null;
+  if (route.name === 'builder') {
+    bottomNav.hidden = true;
+    shell.dataset.training = 'true';
+    document.title = 'Конструктор тренировки — IRON';
+    document.querySelector('#storage-error').hidden = true;
+    if (preserveForm && app.querySelector('.builder')) return;
+    try { mountBuilder(app); }
+    catch (error) {
+      app.innerHTML = `${backLink('#/workouts','Тренировки')}<h1 class="page-title">Редактор недоступен</h1><p class="notice danger">${escapeHtml(error.message)}</p>`;
+    }
+    finishRender(moveFocus,restoreScroll);
+    return;
+  }
+  const sessions = readProgress(route);
+  const block = route.name === "block" ? programBlocks().find(item => item.id === route.id) : route.name === "session-block" && activeSession ? programBlocks().find(item => item.id === route.blockId) : null;
   const result = route.name === "result" ? sessions?.find(session => session.status === "completed" && session.id === route.id) : null;
   if (route.name === "home") renderHome(sessions);
   else if (route.name === "workouts") renderWorkouts();
-  else if (route.name === "recovery") renderRecovery(sessions);
+  else if ((route.name === "recovery" || route.name === "workout") && currentTemplate) renderRecovery(sessions);
+  else if (route.name === 'workout' && (!builderData || !progressAvailable)) {
+    app.innerHTML = `${backLink('#/workouts','Тренировки')}<h1 class="page-title">Тренировка недоступна</h1><p class="notice danger">Не удалось прочитать данные. Обновите страницу.</p>`;
+  }
   else if (route.name === "history") renderHistory(sessions);
   else if (route.name === "analytics") renderAnalytics(sessions, route.period);
   else if (route.name === "settings") renderSettings();
@@ -448,7 +494,7 @@ function renderRoute({ moveFocus = false, preserveForm = false } = {}) {
   } else if (result) {
     const returnTo = route.params.get("from") === "analytics" ? { href: analyticsHref(route.period), label: "К аналитике" }
       : route.params.get("from") === "history" ? { href: "#/history", label: "В историю тренировок" }
-      : result.programId === recoveryProgram.id ? { href: "#/workouts/recovery", label: "К программе Recovery" } : undefined;
+      : result.programId === recoveryTemplate.id ? { href: "#/workouts/recovery", label: "К программе Recovery" } : undefined;
     renderResult(result, returnTo);
   } else {
     bottomNav.innerHTML = bottomNavigation(null, APP_NAVIGATION.map(item => ({ ...item, href: withTheme(item.href, theme) })));
@@ -498,25 +544,25 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     updateDate();
     renderRoute({ preserveForm: true });
-  }
+  } else saveScroll(true);
 });
-scrollArea.addEventListener("scroll", saveScroll, { passive: true });
+scrollArea.addEventListener("scroll", () => saveScroll(), { passive: true });
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-shell-theme]");
   if (button) {
     theme = button.dataset.shellTheme;
-    history.replaceState(history.state, "", withTheme(location.hash, theme));
+    historyState.replaceUrl(withTheme(location.hash, theme));
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--color-background-canvas").trim();
     app.querySelectorAll("[data-shell-theme]").forEach(item => item.setAttribute("aria-pressed", String(item.dataset.shellTheme === theme)));
     bottomNav.innerHTML = bottomNavigation("settings", APP_NAVIGATION.map(item => ({ ...item, href: withTheme(item.href, theme) })));
     decorateLinks();
     renderedHash = location.hash;
-    saveScroll();
+    saveScroll(true);
   }
   const link = event.composedPath().find(node => node instanceof HTMLAnchorElement);
   if (link?.getAttribute("href") === location.hash) event.preventDefault();
-  saveScroll();
+  saveScroll(true);
 });
 mountViewport(shell);
 mountShellGeometry(shell);
