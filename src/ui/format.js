@@ -4,10 +4,17 @@ export function escapeHtml(value) {
   })[character]);
 }
 
+let sessionDateFormatter;
+let sessionTimeZone;
 export function formatSessionDate(value) {
-  return new Intl.DateTimeFormat("ru-RU", {
-    day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
-  }).format(new Date(value));
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (!sessionDateFormatter || zone !== sessionTimeZone) {
+    sessionTimeZone = zone;
+    sessionDateFormatter = new Intl.DateTimeFormat("ru-RU", {
+      day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: zone,
+    });
+  }
+  return sessionDateFormatter.format(new Date(value));
 }
 
 export function formatDuration(seconds) {

@@ -128,10 +128,50 @@ test('настоящий renderRoute показывает History по alias д�
     theme: 'dark', document: { documentElement: { dataset: {} }, querySelector: () => ({ setAttribute() {} }) },
     getComputedStyle: () => ({ getPropertyValue: () => '#fff' }),
     bottomNav: {}, shell: { dataset: {} }, bottomNavigation: () => '', APP_NAVIGATION: [],
-    library: null, activeSession: null, readProgress: () => [], programBlocks: () => [],
+    historyReturnPending: false, historyResultHash: null, historyVisible: 20, renderedHash: null, library: null, activeSession: null, readProgress: () => [], programBlocks: () => [],
     renderHistory: () => views.push('history'), finishRender: () => views.push('finished') };
   vm.runInNewContext(render + '\nrenderRoute();', context);
   assert.deepEqual(views, ['history', 'finished']);
   assert.equal(context.document.documentElement.dataset.theme, 'light');
   assert.equal(b.errors.length, 1);
+});
+
+test('повторный hashchange после быстрого возврата сохраняет раскрытую историю', async () => {
+  const source = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const render = source.slice(source.indexOf('function renderRoute('), source.indexOf('\nfunction updateDate()'));
+  const b = browser();
+  const views = [];
+  const context = { parseAppRoute, withTheme, historyState: b.controller, location: b.location, history: b.history,
+    theme: 'dark', document: { documentElement: { dataset: {} }, querySelector: () => ({ setAttribute() {} }) },
+    getComputedStyle: () => ({ getPropertyValue: () => '#fff' }), bottomNav: {}, shell: { dataset: {} },
+    bottomNavigation: () => '', APP_NAVIGATION: [], library: null, activeSession: null,
+    historyReturnPending: true, historyReturnScroll: 420, historyResultHash: '#/session/id/summary?from=history&theme=dark',
+    historyVisible: 40, renderedHash: b.location.hash, readProgress: () => [], programBlocks: () => [],
+    renderHistory: () => views.push(context.historyVisible), finishRender: (_, top) => { context.renderedHash = b.location.hash; views.push(top); } };
+  vm.runInNewContext(render + '\nrenderRoute({moveFocus:true}); renderRoute({moveFocus:true});', context);
+  assert.deepEqual(views.slice(0,3), [40,420,40]);
+});
+
+test('повторное нажатие Прогресса не перерисовывает историю, а переход из аналитики сохраняется', async () => {
+  const source = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const start = source.indexOf('document.addEventListener("click", event => {');
+  const end = source.indexOf('\nmountViewport(shell);', start);
+  class HTMLAnchorElement {
+    constructor(href) { this.href = href; }
+    getAttribute(name) { return name === 'href' ? this.href : null; }
+  }
+  let listener;
+  const context = { HTMLAnchorElement, location: { hash: '#/history?theme=dark' },
+    document: { addEventListener: (_, fn) => { listener = fn; } }, saveScroll: () => {} };
+  vm.runInNewContext(source.slice(start,end), context);
+  function click(href) {
+    let prevented = false;
+    listener({ target: { closest: () => null }, composedPath: () => [new HTMLAnchorElement(href)], preventDefault: () => { prevented = true; } });
+    return prevented;
+  }
+  assert.equal(click('#/progress?theme=dark'), true);
+  assert.equal(click('#/history?theme=dark'), true);
+  assert.equal(click('#/progress?theme=light'), false);
+  context.location.hash = '#/analytics?period=month&theme=dark';
+  assert.equal(click('#/progress?theme=dark'), false);
 });
