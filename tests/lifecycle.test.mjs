@@ -183,3 +183,43 @@ test("завершение раньше начала не меняет сесс�
   assert.throws(() => completeSession(session, "2000-01-01T00:00:00.000Z"), /дату и время/);
   assert.equal(JSON.stringify(session), before);
 });
+
+test("обновление не клонирует завершённые занятия и сохраняет расширения v1", (t) => {
+  const storage = memoryStorage();
+  const finished = createSession(recoveryProgram, exercises);
+  completeSession(finished);
+  const history = Array.from({ length: 50 }, (_, i) => ({ ...finished, id: String(i), extension: i }));
+  storage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ schemaVersion: 1, sessions: history, extension: 42 }));
+  const clone = structuredClone;
+  const copies = t.mock.method(globalThis, "structuredClone", value => clone(value));
+  const active = startOrResumeSession(recoveryProgram, exercises, storage);
+  updateActiveSession(active.id, mark, storage);
+  assert.equal(copies.mock.calls.some(call => call.arguments[0]?.status === "completed"), false);
+  const data = JSON.parse(storage.getItem(SESSION_STORAGE_KEY));
+  assert.equal(data.extension, 42);
+  assert.deepEqual(data.sessions.slice(0, -1), history);
+  assert.equal(getSessionSummary(data.sessions.at(-1)).completed, 1);
+});
+
+test("конфликт записи во время обновления не затирает более свежий факт", () => {
+  const storage = memoryStorage();
+  const active = startOrResumeSession(recoveryProgram, exercises, storage);
+  assert.throws(() => updateActiveSession(active.id, () => {
+    updateActiveSession(active.id, mark, storage);
+  }, storage), /изменил/);
+  assert.equal(storage.writes, 2);
+  assert.equal(getSessionSummary(loadSessions(storage)[0]).completed, 1);
+});
+
+test("изменённая история проверяется даже после успешной записи", () => {
+  const storage = memoryStorage();
+  const first = startOrResumeSession(recoveryProgram, exercises, storage);
+  updateActiveSession(first.id, completeSession, storage);
+  const active = startOrResumeSession(recoveryProgram, exercises, storage);
+  const data = JSON.parse(storage.getItem(SESSION_STORAGE_KEY));
+  data.sessions[0].blocks[0].exercises[0].sets[0].status = "unknown";
+  const raw = JSON.stringify(data);
+  storage.setItem(SESSION_STORAGE_KEY, raw);
+  assert.throws(() => updateActiveSession(active.id, mark, storage), /подход/);
+  assert.equal(storage.getItem(SESSION_STORAGE_KEY), raw);
+});

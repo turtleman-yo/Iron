@@ -142,7 +142,7 @@ function planSnapshot(session) {
   return JSON.stringify(plan);
 }
 
-function assertEnvelope(data) {
+function assertEnvelope(data, verified) {
   if (
     !data ||
     data.schemaVersion !== SCHEMA_VERSION ||
@@ -154,38 +154,47 @@ function assertEnvelope(data) {
   ) {
     throw new Error("Неизвестный или повреждённый формат истории занятий.");
   }
-  const ids = data.sessions.map((session) => session.id);
-  if (new Set(ids).size !== ids.length) {
+  const byId = new Map(data.sessions.map(session => [session.id, session]));
+  if (byId.size !== data.sessions.length) {
     throw new Error("История содержит повторяющиеся идентификаторы занятий.");
   }
-  data.sessions.forEach(assertSession);
+  // Только исходные объекты этой операции уже проверены. Изменяем отдельную копию.
+  for (const session of data.sessions) {
+    if (verified?.get(session.id) !== session) assertSession(session);
+  }
   const activePrograms = data.sessions.filter((session) => session.status === "in_progress").map((session) => session.programId);
   if (!unique(activePrograms)) throw new Error("Для программы уже существует активное занятие.");
+  return byId;
+}
+
+function readHistory(storage) {
+  const raw = storage.getItem(SESSION_STORAGE_KEY);
+  const data = raw === null ? { schemaVersion: SCHEMA_VERSION, sessions: [] } : JSON.parse(raw);
+  return { raw, data, byId: assertEnvelope(data) };
 }
 
 export function loadSessions(storage = globalThis.localStorage) {
-  const raw = storage.getItem(SESSION_STORAGE_KEY);
-  if (raw === null) return [];
-
-  const data = JSON.parse(raw);
-  assertEnvelope(data);
-  return data.sessions;
+  return readHistory(storage).data.sessions;
 }
 
 export function saveSessions(sessions, storage = globalThis.localStorage) {
-  const raw = storage.getItem(SESSION_STORAGE_KEY);
-  const data = { ...(raw === null ? {} : JSON.parse(raw)), schemaVersion: SCHEMA_VERSION, sessions };
-  assertEnvelope(data);
-  // Не перезаписываем повреждённую или более новую историю молча.
-  const previous = loadSessions(storage);
+  writeHistory(storage, readHistory(storage), sessions);
+}
+
+function writeHistory(storage, history, sessions) {
+  const previous = history.data.sessions;
+  const data = { ...history.data, sessions };
+  const byId = assertEnvelope(data, history.byId);
   const existingActive = new Set(previous.filter(session => session.status === 'in_progress').map(session => session.id));
   const nextActive = sessions.filter(session => session.status === 'in_progress');
   if (nextActive.some(session => !existingActive.has(session.id)) && nextActive.length > 1) throw new Error('Уже существует активное занятие.');
   for (const saved of previous) {
-    const next = sessions.find((session) => session.id === saved.id);
+    const next = byId.get(saved.id);
     if (!next) throw new Error("Удаление сохранённого занятия запрещено.");
-    if (saved.status === "completed" && JSON.stringify(saved) !== JSON.stringify(next)) {
-      throw new Error("Завершённое занятие нельзя перезаписать.");
+    if (next === saved) continue;
+    if (saved.status === "completed") {
+      if (JSON.stringify(saved) !== JSON.stringify(next)) throw new Error("Завершённое занятие нельзя перезаписать.");
+      continue;
     }
     for (const block of saved.blocks) for (const item of block.exercises) {
       if (!item.extraSets?.length) continue;
@@ -197,27 +206,31 @@ export function saveSessions(sessions, storage = globalThis.localStorage) {
       throw new Error("Снимок программы и дата начала не должны изменяться.");
     }
   }
-  storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data));
+  const raw = JSON.stringify(data);
+  if (storage.getItem(SESSION_STORAGE_KEY) !== history.raw) throw new Error("История изменилась. Обновите страницу.");
+  storage.setItem(SESSION_STORAGE_KEY, raw);
 }
 
 export function startOrResumeSession(program, catalog, storage = globalThis.localStorage) {
-  const sessions = loadSessions(storage);
+  const history = readHistory(storage);
+  const { sessions } = history.data;
   const active = findActiveSession(sessions, program.id);
   if (active) return active;
   const other = sessions.find(session => session.status === 'in_progress');
   if (other) throw new ActiveSessionConflictError(other);
   const session = createSession(program, catalog);
-  saveSessions([...sessions, session], storage);
+  writeHistory(storage, history, [...sessions, session]);
   return session;
 }
 
 export function updateActiveSession(id, update, storage = globalThis.localStorage) {
-  const sessions = loadSessions(storage);
-  const saved = sessions.find((session) => session.id === id);
+  const history = readHistory(storage);
+  const { sessions } = history.data;
+  const saved = history.byId.get(id);
   if (!saved || saved.status !== "in_progress") throw new Error("Активное занятие недоступно или уже завершено.");
   const candidate = structuredClone(saved);
   update(candidate);
-  saveSessions(sessions.map((session) => session.id === id ? candidate : session), storage);
+  writeHistory(storage, history, sessions.map(session => session === saved ? candidate : session));
   return candidate;
 }
 
