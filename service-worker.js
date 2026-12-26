@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "iron-pwa-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v19`;
+const CACHE_NAME = `${CACHE_PREFIX}v20`;
 const APP_SHELL = [
   "./src/domain/id.js",
   "./src/ui/home.js",
@@ -28,6 +28,8 @@ const APP_SHELL = [
   "./src/data/exercises.js",
   "./src/data/recovery-program.js",
   "./src/domain/session.js",
+  "./src/domain/actual.js",
+  "./src/ui/actual.js",
   "./src/domain/progress.js",
   "./src/domain/history.js",
   "./src/ui/history.js",

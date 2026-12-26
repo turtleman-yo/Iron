@@ -1,3 +1,4 @@
+import { countsMarkup } from './actual.js';
 import { historyCardMarkup } from "./history.js";
 import { escapeHtml, formatDuration, formatDurationClock } from "./format.js";
 import { analyticsHref } from "./routes.js";
@@ -60,7 +61,7 @@ export function analyticsMarkup(stats, period) {
           ${stats.noAssignments > 0 ? `<div><dt>Без назначений</dt><dd>${stats.noAssignments}</dd></div>` : ""}</dl>
         <h3 class="analytics-subtitle">Подходы · назначено ${stats.planned}</h3>
         ${stats.planned > 0 ? `<progress class="block-progress" value="${stats.completed}" max="${stats.planned}" aria-label="Выполнено ${stats.completed} из ${stats.planned} подходов"></progress>` : ""}
-        <dl class="set-stats"><div><dt>Выполнено</dt><dd data-stat="completed">${stats.completed}</dd></div><div><dt>Пропущено</dt><dd data-stat="skipped">${stats.skipped}</dd></div><div><dt>Не выполнено</dt><dd data-stat="pending">${stats.pending}</dd></div></dl>
+        ${countsMarkup(stats.sessions.flatMap(s=>s.blocks.flatMap(b=>b.exercises)))}<dl class="set-stats"><div><dt>По плану</dt><dd data-stat="completed">${stats.completed}</dd></div><div><dt>Пропущено</dt><dd data-stat="skipped">${stats.skipped}</dd></div><div><dt>Не выполнено</dt><dd data-stat="pending">${stats.pending}</dd></div></dl>
       </section>
       ${regularityMarkup(stats)}
       <section class="analytics-results" aria-labelledby="analytics-results-title"><div class="analytics-section-heading"><h2 id="analytics-results-title">Занятия за период</h2><a href="#/history">Вся история</a></div>

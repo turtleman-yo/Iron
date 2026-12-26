@@ -58,7 +58,7 @@ test("GitHub Pages: .nojekyll пустой, HTML и ES Modules использу�
     await stat(new URL(path, root));
   }
   const modules = ["src/ui/builder.js", "src/domain/builder.js", "src/storage/builder-store.js", "src/domain/id.js", "src/ui/home.js", "src/ui/shell-geometry.js", "design-system/components/navigation-icons.js", "src/data/workout-templates.js", "src/domain/workout-template.js", "src/ui/prescription.js", "src/ui/viewport.js", "design-system/components/bottom-navigation.js", "src/app.js", "src/domain/session.js", "src/domain/progress.js", "src/domain/history.js", "src/domain/analytics.js", "src/ui/analytics.js", "src/ui/routes.js", "src/ui/history.js", "src/ui/format.js", "src/storage/session-store.js", "src/data/exercises.js", "src/data/recovery-program.js"];
-  modules.push("src/ui/history-state.js", "src/ui/exercise-library.js");
+  modules.push("src/domain/actual.js", "src/ui/actual.js", "src/ui/history-state.js", "src/ui/exercise-library.js");
   for (const module of modules) for (const [, path] of (await read(module)).matchAll(/\bfrom\s+["']([^"']+)["']/g)) {
     assert.ok(path.startsWith("."), `External module: ${path}`);
     const url = new URL(path, new URL(module, base));
@@ -108,7 +108,7 @@ test("Service Worker устанавливает все ресурсы оболо
     assert.ok(new URL(path, base).href.startsWith(base.href));
     await stat(new URL(path, root));
   }
-  for (const path of ["./src/data/workout-templates.js", "./src/domain/workout-template.js", "./src/ui/prescription.js", "./src/ui/viewport.js", "./design-system/components/bottom-navigation.js", "./design-system/tokens/index.css", "./src/app.js", "./src/data/exercises.js", "./src/data/recovery-program.js", "./src/domain/session.js", "./src/domain/progress.js", "./src/domain/history.js", "./src/domain/analytics.js", "./src/ui/analytics.js", "./src/ui/routes.js", "./src/ui/history.js", "./src/ui/format.js", "./src/storage/session-store.js", "./manifest.webmanifest"]) {
+  for (const path of ["./src/domain/actual.js", "./src/ui/actual.js", "./src/data/workout-templates.js", "./src/domain/workout-template.js", "./src/ui/prescription.js", "./src/ui/viewport.js", "./design-system/components/bottom-navigation.js", "./design-system/tokens/index.css", "./src/app.js", "./src/data/exercises.js", "./src/data/recovery-program.js", "./src/domain/session.js", "./src/domain/progress.js", "./src/domain/history.js", "./src/domain/analytics.js", "./src/ui/analytics.js", "./src/ui/routes.js", "./src/ui/history.js", "./src/ui/format.js", "./src/storage/session-store.js", "./manifest.webmanifest"]) {
     assert.ok(worker.shell.includes(path));
   }
   assert.ok(worker.shell.includes("./src/ui/history-state.js"));

@@ -1,4 +1,5 @@
-import { createSession, findActiveSession } from "../domain/session.js";
+import { newExtra, recordResult, parseActual } from '../domain/actual.js';
+import { createSession, findActiveSession, updateExerciseStatus } from "../domain/session.js";
 import { validatePlan } from '../domain/builder.js';
 import { savedPrescription, assertPrescription, WORKOUT_MODEL_VERSION } from '../domain/workout-template.js';
 import { MODES, MODE_UNITS, CATEGORIES } from '../domain/exercise-catalog.js';
@@ -84,6 +85,7 @@ function assertSession(session) {
             .some(([unit, field]) => !Object.hasOwn(exercise.units, unit) && set[field] !== null)) throw new Error('Фактические показатели не соответствуют режиму измерения.');
         }
       }
+      validateResults(exercise, setIds);
       const completed = exercise.sets.filter((set) => set.status === "completed").length;
       const skipped = exercise.sets.filter((set) => set.status === "skipped_pain").length;
       const expected = skipped > 0 ? "skipped_pain"
@@ -100,12 +102,42 @@ function assertSession(session) {
   if (unified && (!unique(itemIds) || !unique(prescriptionIds))) throw new Error('Повторяющиеся ID элементов или назначений.');
 }
 
+function validateResults(item, ids) {
+  const fail = () => { throw new Error('Повреждены результаты занятия.'); };
+  if (item.extraSets !== undefined && !Array.isArray(item.extraSets)) fail();
+  const extra = [...(item.extraSets ?? [])];
+  if (item.extraDraft !== undefined) {
+    if (item.extraDraft?.status !== 'pending') fail();
+    extra.push(item.extraDraft);
+  }
+  for (const s of extra) {
+    if (!s || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(s.id) ||
+        s.itemId !== (item.itemId ?? item.exerciseId) || !['work','warmup'].includes(s.type) ||
+        Object.keys(s).some(k=>k.startsWith('planned') || k==='prescriptionId') ||
+        !(s.status==='pending' && s.completedAt===null || s.status==='completed' && date(s.completedAt)) ||
+        !quantity(s.actualDistanceMeters) || (s.actualDistanceMeters!=null && !item.units?.distance)) fail();
+    ids.push(s.id);
+  }
+  for (const s of [...item.sets,...extra]) {
+    if (s.factDraft !== undefined && (!s.factDraft || typeof s.factDraft!=='object' ||
+        Array.isArray(s.factDraft) || Object.entries(s.factDraft).some(([k,v]) =>
+          !['type','actualBand','actualWeightKg','actualDurationSeconds','actualReps'].includes(k) || typeof v!=='string'))) fail();
+    if (!extra.includes(s) && s.resultOrder===undefined && s.actualBand===undefined) continue;
+    if (s.resultOrder!==undefined && (!Number.isSafeInteger(s.resultOrder)||s.resultOrder<1)) fail();
+    const parsed=parseActual(item,s,s);
+    for (const k of ['actualReps','actualWeightKg','actualDurationSeconds','actualBand'])
+      if ((s[k]??null)!==(parsed[k]??null)) fail();
+  }
+}
+
 function planSnapshot(session) {
   const plan = structuredClone(session);
   delete plan.status; delete plan.completedAt;
   for (const block of plan.blocks) for (const item of block.exercises) {
+    delete item.extraDraft;
+    delete item.extraSets;
     delete item.status; delete item.skippedAt; delete item.skipReason;
-    for (const set of item.sets) for (const key of ['status', 'completedAt', 'actualReps', 'actualDurationSeconds', 'actualWeightKg', 'actualDistanceMeters']) delete set[key];
+    for (const set of item.sets) for (const key of ['factDraft','resultOrder','actualBand','status', 'completedAt', 'actualReps', 'actualDurationSeconds', 'actualWeightKg', 'actualDistanceMeters']) delete set[key];
   }
   return JSON.stringify(plan);
 }
@@ -155,6 +187,12 @@ export function saveSessions(sessions, storage = globalThis.localStorage) {
     if (saved.status === "completed" && JSON.stringify(saved) !== JSON.stringify(next)) {
       throw new Error("Завершённое занятие нельзя перезаписать.");
     }
+    for (const block of saved.blocks) for (const item of block.exercises) {
+      if (!item.extraSets?.length) continue;
+      const after = next.blocks.find(b=>b.id===block.id)?.exercises.find(i=>(i.itemId??i.exerciseId)===(item.itemId??item.exerciseId));
+      if (item.extraSets.some((set,index)=>after?.extraSets?.[index]?.id!==set.id))
+        throw new Error('Нельзя удалить или перенести дополнительный подход.');
+    }
     if (planSnapshot(saved) !== planSnapshot(next)) {
       throw new Error("Снимок программы и дата начала не должны изменяться.");
     }
@@ -183,3 +221,38 @@ export function updateActiveSession(id, update, storage = globalThis.localStorag
   return candidate;
 }
 
+
+// Resolve the occurrence and the set again inside the same read/validate/write operation.
+export function updateResult(sessionId, blockId, itemId, id, action, draft, storage = globalThis.localStorage) {
+  return updateActiveSession(sessionId, session => {
+    const item = session.blocks.find(b=>b.id===blockId)?.exercises.find(i=>(i.itemId ?? i.exerciseId)===itemId);
+    if (!item || item.status==='skipped_pain') throw new Error('Подход недоступен.');
+    const planned = item.sets.find(s=>s.id===id);
+    const saved = planned ?? item.extraSets?.find(s=>s.id===id);
+    const fresh = !saved && id===item.extraDraft?.id;
+    if (!saved && !fresh && action!=='add') throw new Error('Обновите занятие.');
+    if (action==='add') {
+      if (!item.extraDraft) item.extraDraft=newExtra(item);
+      return;
+    }
+    const set = saved ?? item.extraDraft;
+    if (action==='discard') {
+      if (fresh) delete item.extraDraft;
+      else delete set.factDraft;
+    } else if (action==='draft') {
+      set.factDraft=structuredClone(draft);
+    } else if (action==='undo' && saved?.status==='completed') {
+      saved.status='pending';
+      saved.completedAt=null;
+      delete saved.factDraft;
+    } else if (action==='save' || action==='none') {
+      if (!planned) set.type=draft.type;
+      recordResult(item,set,draft,action==='none');
+      if (fresh) {
+        (item.extraSets ??= []).push(set);
+        delete item.extraDraft;
+      }
+    } else throw new Error('Недоступная операция.');
+    updateExerciseStatus(item);
+  },storage);
+}
