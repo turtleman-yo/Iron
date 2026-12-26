@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { createHistoryState } from '../src/ui/history-state.js';
+import { createHistoryState, navigate, internalClick } from '../src/ui/history-state.js';
 import { parseAppRoute, withTheme } from '../src/ui/routes.js';
 
 function browser() {
@@ -152,26 +152,41 @@ test('повторный hashchange после быстрого возврата
   assert.deepEqual(views.slice(0,3), [40,420,40]);
 });
 
-test('повторное нажатие Прогресса не перерисовывает историю, а переход из аналитики сохраняется', async () => {
-  const source = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
-  const start = source.indexOf('document.addEventListener("click", event => {');
-  const end = source.indexOf('\nmountViewport(shell);', start);
-  class HTMLAnchorElement {
-    constructor(href) { this.href = href; }
-    getAttribute(name) { return name === 'href' ? this.href : null; }
-  }
-  let listener;
-  const context = { HTMLAnchorElement, location: { hash: '#/history?theme=dark' },
-    document: { addEventListener: (_, fn) => { listener = fn; } }, saveScroll: () => {} };
-  vm.runInNewContext(source.slice(start,end), context);
-  function click(href) {
-    let prevented = false;
-    listener({ target: { closest: () => null }, composedPath: () => [new HTMLAnchorElement(href)], preventDefault: () => { prevented = true; } });
-    return prevented;
-  }
-  assert.equal(click('#/progress?theme=dark'), true);
-  assert.equal(click('#/history?theme=dark'), true);
-  assert.equal(click('#/progress?theme=light'), false);
-  context.location.hash = '#/analytics?period=month&theme=dark';
-  assert.equal(click('#/progress?theme=dark'), false);
+test('Прогресс не дублирует историю, переход из аналитики добавляет один адрес с темой', () => {
+  const events = [], entries = [];
+  const win = {
+    location: new URL('https://example.invalid/Iron/#/history?theme=dark'),
+    history: { pushState(state, _, url) { entries.push(state); win.location.href = url; } },
+    HashChangeEvent: class { constructor(type, data) { Object.assign(this, data, { type }); } },
+    dispatchEvent: event => events.push(event),
+  };
+  navigate('#/progress?theme=dark', win);
+  navigate('#/history?theme=dark', win);
+  assert.equal(entries.length, 0);
+  win.location.hash = '#/analytics?period=all&theme=dark';
+  const oldURL = win.location.href;
+  navigate('#/progress?theme=light', win);
+  assert.equal(win.location.hash, '#/history?theme=light');
+  assert.deepEqual(entries, [{ ironRoute: win.location.hash, ironScroll: 0 }]);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].oldURL, oldURL);
+  assert.equal(events[0].newURL, win.location.href);
+  assert.equal(events[0].type, 'hashchange');
+});
+
+test('при отказе pushState сохраняется переход по фрагменту', () => {
+  const win = { location: new URL('https://example.invalid/Iron/#/'),
+    history: { pushState() { throw new DOMException('Denied', 'SecurityError'); } } };
+  navigate('#/settings?theme=dark', win);
+  assert.equal(win.location.hash, '#/settings?theme=dark');
+});
+
+test('перехватываем только обычные внутренние переходы', () => {
+  const link = { hasAttribute: () => false, getAttribute: () => '#/workouts' };
+  assert.ok(internalClick({}, link));
+  for (const key of ['button', 'metaKey', 'ctrlKey', 'shiftKey', 'altKey', 'defaultPrevented'])
+    assert.ok(!internalClick({ [key]: 1 }, link));
+  assert.ok(!internalClick({}, { ...link, target: '_blank' }));
+  assert.ok(!internalClick({}, { ...link, hasAttribute: () => true }));
+  assert.ok(!internalClick({}, { ...link, getAttribute: () => 'https://example.invalid' }));
 });

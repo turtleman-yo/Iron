@@ -21,7 +21,7 @@ import { analyticsHref, parseAppRoute, withTheme, workoutHref, sessionBlockHref,
 import { APP_NAVIGATION, bottomNavigation } from "../design-system/components/bottom-navigation.js";
 import { mountExerciseLibrary } from "./ui/exercise-library.js";
 import { mountViewport } from "./ui/viewport.js";
-import { historyState } from "./ui/history-state.js";
+import { historyState, navigate, internalClick } from "./ui/history-state.js";
 
 const app = document.querySelector("#app");
 const offlineStatus = document.querySelector("#offline-status");
@@ -365,7 +365,7 @@ function handleSessionAction(event) {
       }
       const started = startOrResumeSession(currentTemplate, catalogEntries(exercises, loadCustomExercises()));
       if (currentTemplate.id !== 'recovery') {
-        location.hash = withTheme(resumeSessionHref(started),theme);
+        navigate(withTheme(resumeSessionHref(started),theme));
         return;
       }
       renderRoute({ moveFocus: true });
@@ -385,7 +385,7 @@ function handleSessionAction(event) {
       app.querySelector('[data-action="request-finish"]').focus({ preventScroll: true });
     } else if (button.dataset.action === "confirm-finish") {
       const completed = updateActiveSession(controls.dataset.sessionId, completeSession);
-      window.location.hash = withTheme(`#/session/${encodeURIComponent(completed.id)}/summary`, theme);
+      navigate(withTheme(`#/session/${encodeURIComponent(completed.id)}/summary`, theme));
     }
   } catch (error) {
     const notice = controls.querySelector(".session-error");
@@ -550,7 +550,8 @@ app.addEventListener("click", event => {
       firstAdded?.focus({ preventScroll: true });
     }
   }
-  if (event.target.closest('.history-list a[data-history-id]')) {
+  const entry = event.target.closest('.history-list a[data-history-id]');
+  if (entry && internalClick(event, entry)) {
     historyReturnScroll = scrollArea.scrollTop;
     historyReturnPending = true;
     historyResultHash = event.target.closest("a").href.split("#")[1];
@@ -582,9 +583,11 @@ document.addEventListener("click", event => {
     saveScroll(true);
   }
   const link = event.composedPath().find(node => node instanceof HTMLAnchorElement);
-  const href = link?.getAttribute("href");
-  if (href && (href === location.hash || href.replace(/^#\/progress(?=\?|$)/, "#/history") === location.hash)) event.preventDefault();
   saveScroll(true);
+  if (link && internalClick(event, link)) {
+    event.preventDefault();
+    navigate(link.getAttribute('href'));
+  }
 });
 mountViewport(shell);
 mountShellGeometry(shell);

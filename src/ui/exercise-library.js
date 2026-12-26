@@ -2,7 +2,7 @@ import { exercises as builtins } from "../data/exercises.js";
 import { CATEGORIES, MODES, MODE_UNITS, UNIT_LABELS, catalogEntries, filterExercises, CatalogError } from "../domain/exercise-catalog.js";
 import { loadCustomExercises, addCustomExercise, editCustomExercise, setExerciseArchived } from "../storage/exercise-catalog-store.js";
 import { escapeHtml as esc } from "./format.js";
-import { historyState } from "./history-state.js";
+import { historyState, navigate } from "./history-state.js";
 
 const asset = (path) => new URL(`../../${path}`, import.meta.url).href;
 let styleRequest;
@@ -96,7 +96,7 @@ export function mountExerciseLibrary(container, hash, { moveFocus = false, theme
       try {
         const saved=entry ? editCustomExercise(entry.id,entry.version,data) : addCustomExercise(data);
         const params = new URLSearchParams(state.params); params.set("theme",theme);
-        location.hash=`#/exercises/${encodeURIComponent(saved.id)}?${params}`;
+        navigate(`#/exercises/${encodeURIComponent(saved.id)}?${params}`);
       } catch(error) { alert(message(error)); $("#catalog-message").focus(); }
     });
   }

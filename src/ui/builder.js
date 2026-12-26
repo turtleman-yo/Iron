@@ -1,3 +1,4 @@
+import { navigate } from './history-state.js';
 import { exercises } from '../data/exercises.js';
 import { newDraft, duplicate, newItem, configure, loads, isBand, isTimed, planSet, integer } from '../domain/builder.js';
 import { catalogEntries, filterExercises, MODES, CATEGORIES } from '../domain/exercise-catalog.js';
@@ -61,7 +62,7 @@ export function bindCards(root, data, refresh) {
         const draft = action === 'edit' ? structuredClone(template) : action === 'duplicate' ? duplicate(template) : newDraft();
         writeBuilder(data, { draft });
       }
-      location.hash = href('#/builder');
+      navigate(href('#/builder'));
     } catch (error) {
       const alert = root.querySelector('[role=alert]');
       alert.hidden = false;
@@ -202,13 +203,13 @@ export function mountBuilder(app) {
     if (qty) integer(qty.value,'Количество гантелей');
     if (key === 'back') {
       if (screen === 'exercise') persist();
-      if (screen === 'edit') { persist(); location.hash = href('#/workouts'); return; }
+      if (screen === 'edit') { persist(); navigate(href('#/workouts')); return; }
       return go(({library:'edit',exercise:'edit',custom:'library',set:'exercise'})[screen]);
     }
     if (key === 'discard') {
       if (confirm('Удалить черновик? Сохранённые тренировки останутся.')) {
         writeBuilder(data,{draft:null});
-        location.hash = href('#/workouts');
+        navigate(href('#/workouts'));
       }
       return;
     }
@@ -217,7 +218,7 @@ export function mountBuilder(app) {
       if (!draft.name.trim()) throw new Error('Введите название тренировки.');
       if (items().some(e => !find(e.exerciseId))) throw new Error('Упражнение недоступно. Уберите его или восстановите каталог.');
       saveTemplate(data,draft);
-      location.hash = href(workoutHref(draft.id));
+      navigate(href(workoutHref(draft.id)));
       return;
     }
     if (key === 'library') {
