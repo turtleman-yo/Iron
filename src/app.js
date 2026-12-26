@@ -1,3 +1,4 @@
+import { rows, openActual, resultDetails, countsMarkup } from './ui/actual.js';
 import { homeMarkup, updateHomeElapsed } from './ui/home.js';
 import { mountShellGeometry } from './ui/shell-geometry.js';
 import { loadBuilder } from './storage/builder-store.js';
@@ -7,9 +8,9 @@ import { recoveryTemplate, workoutTemplates, resolveWorkoutTemplate } from "./da
 import { workoutBlocks } from "./domain/workout-template.js";
 import { catalogEntries } from "./domain/exercise-catalog.js";
 import { loadCustomExercises } from "./storage/exercise-catalog-store.js";
-import { prescriptionMarkup, prescriptionMetrics, hasIndividualPrescriptions } from "./ui/prescription.js";
+import { prescriptionMarkup, prescriptionMetrics } from "./ui/prescription.js";
 import { getBlockProgress, getSessionSummary } from "./domain/progress.js";
-import { findActiveSession, completeSession, toggleSetCompletion, togglePainSkip } from "./domain/session.js";
+import { findActiveSession, completeSession, togglePainSkip } from "./domain/session.js";
 import { loadSessions, startOrResumeSession, updateActiveSession } from "./storage/session-store.js";
 import { getCompletedSessions } from "./domain/history.js";
 import { historyCardMarkup } from "./ui/history.js";
@@ -101,7 +102,8 @@ function progressMarkup(block) {
     </div>
     <progress class="block-progress" value="${progress.completed}" max="${progress.total}"
       aria-label="${escapeHtml(block.name)}: выполнено ${progress.completed} из ${setCount(progress.total)}"></progress>
-    <p class="progress-note">${note}</p>`;
+    <p class="progress-note">${note}</p>
+    ${activeSession ? countsMarkup(activeSession.blocks.find(b=>b.id===block.id)?.exercises??[]) : ''}`;
 }
 
 function sessionControls() {
@@ -212,36 +214,20 @@ function exerciseMarkup(block, prescription, index) {
   const status = saved?.status ?? "pending";
   const skipped = status === "skipped_pain";
   const disabled = !progressAvailable || !activeSession;
-  const count = saved?.sets.length ?? prescription.sets;
-  const assignment = prescription;
   const itemKey = saved?.itemId ?? prescription.itemId ?? prescription.exerciseId;
-  const individual = hasIndividualPrescriptions(assignment);
-  const accessibleName = `${name}${block.exercises.filter(item => item.exerciseId === prescription.exerciseId).length > 1 ? `, элемент ${index + 1}` : ""}`;
 
   return `<li class="exercise" data-exercise-id="${escapeHtml(prescription.exerciseId)}" data-item-id="${escapeHtml(itemKey)}" data-block-id="${escapeHtml(block.id)}" data-status="${escapeHtml(status)}">
     <div class="exercise-header">
       <span class="exercise-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
       <div class="exercise-content">
         <h3 class="exercise-name">${escapeHtml(name)}</h3>
-        ${prescriptionMarkup(assignment)}
+        ${prescriptionMarkup(prescription)}
       </div>
     </div>
-    ${assignment.perSide ? '<p class="side-note">Один подход — обе стороны. Отмечайте после выполнения обеих сторон.</p>' : ""}
+    ${prescription.perSide ? '<p class="side-note">Один подход — обе стороны. Отмечайте после выполнения обеих сторон.</p>' : ""}
     ${warning ? `<p class="exercise-warning">${escapeHtml(warning)}</p>` : ""}
     ${status === "completed" ? '<p class="exercise-state">✓ Упражнение выполнено</p>' : skipped ? '<p class="exercise-state is-skipped">Пропущено из-за боли</p>' : ""}
-    <div class="set-list" ${assignment.prescriptions[0]?.type ? 'data-planned-sets' : ''} role="group" aria-label="${escapeHtml(name)} — подходы">
-      ${Array.from({ length: count }, (_, setIndex) => {
-        const set = saved?.sets[setIndex];
-        const completed = set?.status === "completed";
-        const number = escapeHtml(set?.number ?? setIndex + 1);
-        return `<button type="button" class="set-button" data-action="toggle-set" data-set-number="${number}" data-set-id="${escapeHtml(set?.id ?? assignment.prescriptions[setIndex]?.id ?? "")}"
-          aria-label="${escapeHtml(accessibleName)}: подход ${number}${assignment.perSide ? ", обе стороны" : ""}" aria-pressed="${completed}" ${disabled || skipped ? "disabled" : ""}>
-          <span class="set-button-title"><span>Подход ${number}</span><span aria-hidden="true">${completed ? "✓" : skipped ? "−" : "○"}</span></span>
-          ${individual ? `<span class="set-button-status">Назначено: ${escapeHtml(prescriptionMetrics(assignment.prescriptions[setIndex]))}</span>` : ""}
-          <span class="set-button-status">${completed ? "Выполнен" : skipped ? "Пропущен" : assignment.perSide ? "Обе стороны" : "Отметить"}</span>
-        </button>`;
-      }).join("")}
-    </div>
+    ${saved ? rows(saved) : ''}
     ${status !== "completed" ? `<button type="button" class="skip-button" data-action="toggle-pain" ${disabled ? "disabled" : ""}>
       ${skipped ? "Отменить пропуск" : "Пропустить из-за боли"}
     </button>` : ""}
@@ -315,10 +301,11 @@ function renderResult(session, returnTo = { href: "#/history", label: "В ист
       <p class="session-description">Время от начала до завершения, включая перерывы.</p>
     </div>
     <dl class="result-stats">
-      <div><dt>Выполнено подходов</dt><dd data-result="completed">${summary.completed}</dd></div>
+      <div><dt>Выполнено по плану</dt><dd data-result="completed">${summary.completed}</dd></div>
       <div><dt>Пропущено при боли</dt><dd data-result="skipped">${summary.skipped}</dd></div>
       <div><dt>Не выполнено</dt><dd data-result="pending">${summary.pending}</dd></div>
     </dl>
+    ${resultDetails(session)}
     <a class="primary-link" href="${escapeHtml(returnTo.href)}">${escapeHtml(returnTo.label)}</a>`;
 }
 
@@ -332,26 +319,24 @@ function handleExerciseAction(event) {
   if (!block || index === -1) return;
 
   try {
-    activeSession = updateActiveSession(activeSession.id, (candidate) => {
-      if (button.dataset.action === "toggle-set") {
-        toggleSetCompletion(candidate, block.id, card.dataset.itemId, button.dataset.setId);
-      } else if (button.dataset.action === "toggle-pain") {
-        togglePainSkip(candidate, block.id, card.dataset.itemId);
-      } else {
-        throw new Error("Неизвестное действие.");
-      }
-    });
-    progressAvailable = true;
-    document.querySelector("#storage-error").hidden = true;
-    const focusSelector = button.dataset.action === "toggle-set"
-      ? `[data-action="toggle-set"][data-set-number="${button.dataset.setNumber}"]`
-      : '[data-action="toggle-pain"]';
-    const techniqueOpen = card.querySelector("details").open;
-    card.outerHTML = exerciseMarkup(block, block.exercises[index], index);
-    app.querySelector(".block-summary").innerHTML = progressMarkup(block);
-    const updatedCard = app.querySelectorAll(".exercise")[index];
-    updatedCard.querySelector("details").open = techniqueOpen;
-    updatedCard.querySelector(focusSelector)?.focus({ preventScroll: true });
+    const refresh = session => {
+      activeSession = session;
+      progressAvailable = true;
+      document.querySelector("#storage-error").hidden = true;
+      const current = app.querySelectorAll(".exercise")[index];
+      if (!current) return;
+      const open = current.querySelector("details")?.open;
+      current.outerHTML = exerciseMarkup(block, block.exercises[index], index);
+      app.querySelector(".block-summary").innerHTML = progressMarkup(block);
+      const updated = app.querySelectorAll(".exercise")[index];
+      if (open) updated.querySelector("details").open = true;
+      if (button.dataset.action==='toggle-pain') updated.querySelector('[data-action="toggle-pain"]')?.focus({preventScroll:true});
+    };
+    if (button.dataset.action==='actual') {
+      openActual(activeSession,block.id,card.dataset.itemId,button.dataset.setId,refresh);
+    } else if (button.dataset.action==='toggle-pain') {
+      refresh(updateActiveSession(activeSession.id,candidate=>togglePainSkip(candidate,block.id,card.dataset.itemId)));
+    }
   } catch (error) {
     const notice = card.querySelector(".exercise-error");
     notice.textContent = "Изменение не сохранено. Отметка не применена — попробуйте ещё раз.";
@@ -383,7 +368,7 @@ function handleSessionAction(event) {
       const summary = getSessionSummary(session);
       controls.innerHTML = `<div class="finish-confirmation">
         <h2 class="session-heading" tabindex="-1">Завершить занятие?</h2>
-        <p class="session-description">Выполнено: ${summary.completed}. Пропущено: ${summary.skipped}. Не выполнено: ${summary.pending}. Все результаты будут сохранены.</p>
+        <p class="session-description">По плану: ${summary.completed}. Пропущено: ${summary.skipped}. Не выполнено: ${summary.pending}. Черновики не засчитываются и будут удалены.</p>${countsMarkup(session.blocks.flatMap(b=>b.exercises))}
         <button class="primary-link" type="button" data-action="confirm-finish">Сохранить и завершить</button>
         <button class="secondary-button" type="button" data-action="cancel-finish">Продолжить выполнение</button>
       </div><p class="session-error" role="alert" hidden></p>`;

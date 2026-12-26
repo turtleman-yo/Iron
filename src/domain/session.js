@@ -63,6 +63,10 @@ export function completeSession(session, completedAt = new Date().toISOString())
   if (!Number.isFinite(end) || !Number.isFinite(start) || end < start) {
     throw new Error("Проверьте дату и время устройства: завершение раньше начала занятия.");
   }
+  for (const block of session.blocks) for (const item of block.exercises) {
+    delete item.extraDraft;
+    for (const set of [...item.sets,...(item.extraSets ?? [])]) delete set.factDraft;
+  }
   session.status = "completed";
   session.completedAt = new Date(end).toISOString();
 }
@@ -78,7 +82,7 @@ function findExercise(session, blockId, exerciseId) {
   return matches[0];
 }
 
-function updateExerciseStatus(exercise) {
+export function updateExerciseStatus(exercise) {
   exercise.status = exercise.sets.length > 0 && exercise.sets.every((set) => set.status === "completed")
     ? "completed"
     : exercise.sets.some((set) => set.status === "completed") ? "in_progress" : "pending";

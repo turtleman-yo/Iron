@@ -1,3 +1,4 @@
+import { resultCounts } from './actual.js';
 import { getCompletedSessions } from "./history.js";
 import { getSessionSummary } from "./progress.js";
 
@@ -78,13 +79,14 @@ export function getAnalytics(sessions, period = "month", now = new Date()) {
     total.skipped += summary.skipped;
     total.pending += summary.pending;
     durationMs += Date.parse(session.completedAt) - Date.parse(session.startedAt);
+    const counts=resultCounts(session.blocks.flatMap(b=>b.exercises));
     if (summary.total === 0) total.noAssignments++;
     else if (summary.completed === summary.total) total.full++;
     else {
       total.partial++;
-      if (summary.completed === 0) total.zero++;
+      if (counts.totalDone === 0) total.zero++;
     }
-    if (summary.completed > 0) activeDates.add(dayKey(new Date(session.startedAt)));
+    if (counts.totalDone > 0) activeDates.add(dayKey(new Date(session.startedAt)));
   }
   const firstDay = selected.length === 0 ? null : bounds.start ?? midnight(selected.at(-1).startedAt);
   return { ...total, percent: total.planned === 0 ? null : Math.round(total.completed / total.planned * 100),
