@@ -262,9 +262,16 @@ function renderBlock(block) {
       ${activeSession ? sessionControls() : ""}`}`;
 }
 
+let historyVisible = 20;
+let historyReturnScroll = 0;
+let historyReturnPending = false;
+let historyResultHash = null;
+let historyEntries = [];
+
 function renderHistory(sessions) {
   document.title = "История тренировок — IRON";
   const completed = sessions === null ? null : getCompletedSessions(sessions);
+  historyEntries = completed ?? [];
   app.innerHTML = `
     <h1 class="page-title" tabindex="-1">Прогресс</h1>${progressNavigation("history")}<h2 class="list-heading">История тренировок</h2>
     ${completed === null ? `<section class="empty-state"><h2>История недоступна</h2>
@@ -274,7 +281,7 @@ function renderHistory(sessions) {
         <p>После завершения занятия здесь появятся его результаты. Текущее занятие можно продолжить на главном экране.</p>
         <a class="primary-link" href="#/workouts">К тренировкам</a></section>`
         : `<p class="history-time-note">По дате начала · время включает перерывы</p>
-          <ol class="block-list history-list">${completed.map((session) => historyCardMarkup(session, {}, { compact: true })).join("")}</ol>`}`;
+          <ol class="block-list history-list">${completed.slice(0, historyVisible).map((session) => historyCardMarkup(session, {}, { compact: true })).join("")}</ol>${completed.length > historyVisible ? '<button type="button" class="button secondary full" data-history-more>Показать ещё</button><span class="sr-only" role="status" data-history-status></span>' : ""}`}`;
 }
 
 function renderAnalytics(sessions, period) {
@@ -414,6 +421,8 @@ function finishRender(moveFocus, restoreScroll) {
 
 function renderRoute({ moveFocus = false, preserveForm = false } = {}) {
   let route = parseAppRoute(location.hash);
+  if (historyReturnPending && route.name !== "history" && route.name !== "result") historyReturnPending = false;
+  if (historyReturnPending && route.name === "result" && historyResultHash && location.hash !== historyResultHash) historyReturnPending = false;
   if (["dark", "light"].includes(route.theme)) theme = route.theme;
   const canonicalHash = withTheme(route.name === "progress"
     ? "#/history" + (route.params.size ? `?${route.params}` : "")
@@ -422,6 +431,7 @@ function renderRoute({ moveFocus = false, preserveForm = false } = {}) {
   route = parseAppRoute(canonicalHash);
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--color-background-canvas").trim();
+  let restoreHistoryScroll;
   const restoreScroll = historyState.readScroll(location.hash);
   bottomNav.innerHTML = bottomNavigation(route.section, APP_NAVIGATION.map(item => ({ ...item, href: withTheme(item.href, theme) })));
   shell.dataset.builder = String(route.name === 'builder');
@@ -469,7 +479,11 @@ function renderRoute({ moveFocus = false, preserveForm = false } = {}) {
   else if (route.name === 'workout' && (!builderData || !progressAvailable)) {
     app.innerHTML = `${backLink('#/workouts','Тренировки')}<h1 class="page-title">Тренировка недоступна</h1><p class="notice danger">Не удалось прочитать данные. Обновите страницу.</p>`;
   }
-  else if (route.name === "history") renderHistory(sessions);
+  else if (route.name === "history") {
+    if (!historyReturnPending && !preserveForm && renderedHash !== location.hash) historyVisible = 20;
+    renderHistory(sessions);
+    if (historyReturnPending) { restoreHistoryScroll = historyReturnScroll; historyReturnPending = false; }
+  }
   else if (route.name === "analytics") renderAnalytics(sessions, route.period);
   else if (route.name === "settings") renderSettings();
   else if (block) {
@@ -486,7 +500,7 @@ function renderRoute({ moveFocus = false, preserveForm = false } = {}) {
     document.title = "Экран не найден — IRON";
     app.innerHTML = `${backLink()}<h1 class="page-title" tabindex="-1">Экран не найден</h1><p class="page-description">Проверьте ссылку или вернитесь на главный экран.</p>`;
   }
-  finishRender(moveFocus, restoreScroll);
+  finishRender(moveFocus, restoreHistoryScroll ?? restoreScroll);
 }
 
 function updateDate() {
@@ -521,6 +535,28 @@ async function prepareOfflineShell() {
   }
 }
 
+app.addEventListener("click", event => {
+  const more = event.target.closest('[data-history-more]');
+  if (more) {
+    const list = app.querySelector('.history-list');
+    const next = historyEntries.slice(historyVisible, historyVisible + 20);
+    list.insertAdjacentHTML('beforeend', next.map(session => historyCardMarkup(session, {}, { compact: true })).join(''));
+    historyVisible += next.length;
+    app.querySelector("[data-history-status]").textContent = `Показано ${historyVisible} из ${historyEntries.length}`;
+    decorateLinks(list);
+    if (historyVisible >= historyEntries.length) {
+      const firstAdded = list.children[historyVisible - next.length]?.querySelector("a");
+      more.remove();
+      firstAdded?.focus({ preventScroll: true });
+    }
+  }
+  if (event.target.closest('.history-list a[data-history-id]')) {
+    historyReturnScroll = scrollArea.scrollTop;
+    historyReturnPending = true;
+    historyResultHash = event.target.closest("a").href.split("#")[1];
+    historyResultHash = "#" + historyResultHash;
+  }
+});
 app.addEventListener("click", handleExerciseAction);
 app.addEventListener("click", handleSessionAction);
 window.addEventListener("hashchange", () => renderRoute({ moveFocus: true }));
@@ -546,7 +582,8 @@ document.addEventListener("click", event => {
     saveScroll(true);
   }
   const link = event.composedPath().find(node => node instanceof HTMLAnchorElement);
-  if (link?.getAttribute("href") === location.hash) event.preventDefault();
+  const href = link?.getAttribute("href");
+  if (href && (href === location.hash || href.replace(/^#\/progress(?=\?|$)/, "#/history") === location.hash)) event.preventDefault();
   saveScroll(true);
 });
 mountViewport(shell);
