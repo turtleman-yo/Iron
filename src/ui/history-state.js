@@ -114,3 +114,26 @@ export const historyState = {
   readScroll: (...args) => current().readScroll(...args),
   replaceUrl: (...args) => current().replaceUrl(...args),
 };
+
+// pushState не вызывает hashchange. Сохраняем единый путь отрисовки и закрытия диалогов.
+export function navigate(hash, win = window) {
+  if (!hash.startsWith('#/')) return;
+  const target = hash.replace(/^#\/progress(?=\?|$)/, '#/history');
+  const oldURL = win.location.href;
+  const newURL = new URL(target, oldURL).href;
+  if (newURL === oldURL || hash === win.location.hash) return;
+  try {
+    win.history.pushState({ ironRoute: new URL(newURL).hash, ironScroll: 0 }, '', newURL);
+  } catch {
+    // При отказе History API остаётся обычный переход по фрагменту.
+    win.location.hash = target;
+    return;
+  }
+  win.dispatchEvent(new win.HashChangeEvent('hashchange', { oldURL, newURL }));
+}
+
+export function internalClick(event, link) {
+  return !event.defaultPrevented && !event.button && !event.metaKey && !event.ctrlKey &&
+    !event.shiftKey && !event.altKey && !link.hasAttribute('download') &&
+    (!link.target || link.target === '_self') && link.getAttribute('href')?.startsWith('#/');
+}
